@@ -4,12 +4,12 @@
 package com.cburch.logisim.circuit;
 
 import java.util.Collection;
-import java.util.ConcurrentModificationException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.locks.Lock;
 
 import com.cburch.logisim.circuit.Propagator.SetData;
 import com.cburch.logisim.comp.Component;
@@ -361,26 +361,25 @@ public class CircuitState implements InstanceData {
 	}
 
 	void processDirtyPoints() {
-		HashSet<Location> dirty = new HashSet<Location>(dirtyPoints);
-		dirtyPoints.clear();
-		if (circuit.wires.isMapVoided()) {
-			for (int i = 3; i >= 0; i--) {
-				try {
-					dirty.addAll(circuit.wires.points.getSplitLocations());
-					break;
-				} catch (ConcurrentModificationException e) {
-					// try again...
-					try { Thread.sleep(1); } catch (InterruptedException e2) { }
-					if (i == 0) e.printStackTrace();
-				}
+		// A single route can replace many segments. Read the dirty points and
+		// their connectivity under the same lock used by circuit transactions.
+		Lock lock = circuit.getLocker().readLock();
+		CircuitState[] subs;
+		lock.lock();
+		try {
+			HashSet<Location> dirty = new HashSet<Location>(dirtyPoints);
+			dirtyPoints.clear();
+			if (circuit.wires.isMapVoided()) {
+				dirty.addAll(circuit.wires.points.getSplitLocations());
 			}
-		}
-		if (!dirty.isEmpty()) {
-			circuit.wires.propagate(this, dirty);
+			if (!dirty.isEmpty()) circuit.wires.propagate(this, dirty);
+			subs = substates.toArray(new CircuitState[substates.size()]);
+		} finally {
+			lock.unlock();
 		}
 
-		CircuitState[] subs = new CircuitState[substates.size()];
-		for (CircuitState substate : substates.toArray(subs)) {
+		// Never hold a parent circuit lock while acquiring a child lock.
+		for (CircuitState substate : subs) {
 			substate.processDirtyPoints();
 		}
 	}

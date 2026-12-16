@@ -265,6 +265,7 @@ print('creating JAR file')
 # include COPYING.TXT and manifest
 shutil.copyfile(build_path(data_dir, 'COPYING.TXT'),
 			build_path(temp_dir, 'COPYING.TXT'))
+shutil.copyfile(get_svn_dir('CHANGELOG.md'), build_path(temp_dir, 'CHANGELOG.md'))
 os.mkdir(build_path(temp_dir, 'META-INF'))
 with open(build_path(temp_dir, 'META-INF/MANIFEST.MF'), 'w') as manifest:
 	manifest.write('Main-Class: com.cburch.logisim.Main\n')

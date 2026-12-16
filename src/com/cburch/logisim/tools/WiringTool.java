@@ -45,6 +45,7 @@ public class WiringTool extends Tool {
 	private Wire shortening = null;
 	private Action lastAction = null;
 	private int direction = 0;
+	private WireRoute route;
 
 	public WiringTool() {
 		super.select(null);
@@ -58,6 +59,7 @@ public class WiringTool extends Tool {
 	}
 	
 	private void reset() {
+		route = null;
 		exists = false;
 		inCanvas = false;
 		start = Location.create(0, 0);
@@ -110,6 +112,7 @@ public class WiringTool extends Tool {
 	
 	@Override
 	public Set<Component> getHiddenComponents(Canvas canvas) {
+		if (route != null) return route.hidden();
 		Component shorten = willShorten(start, cur);
 		if (shorten != null) {
 			return Collections.singleton(shorten); 
@@ -121,7 +124,9 @@ public class WiringTool extends Tool {
 	@Override
 	public void draw(Canvas canvas, ComponentDrawContext context) {
 		Graphics g = context.getGraphics();
-		if (exists) {
+		if (route != null) {
+			route.draw(g);
+		} else if (exists) {
 			Location e0 = start;
 			Location e1 = cur;
 			Wire shortenBefore = willShorten(start, cur);
@@ -187,7 +192,7 @@ public class WiringTool extends Tool {
 	@Override
 	public void mousePressed(Canvas canvas, Graphics g, MouseEvent e) {
 		if (!canvas.getProject().getLogisimFile().contains(canvas.getCircuit())) {
-			exists = false;
+			reset();
 			canvas.setErrorMessage(Strings.getter("cannotModifyError"));
 			return;
 		}
@@ -200,6 +205,8 @@ public class WiringTool extends Tool {
 			cur = start;
 			exists = true;
 			hasDragged = false;
+			direction = 0;
+			route = e.isShiftDown() ? new WireRoute(canvas.getCircuit(), start) : null;
 			
 			startShortening = !canvas.getCircuit().getWires(start).isEmpty();
 			shortening = null;
@@ -213,6 +220,17 @@ public class WiringTool extends Tool {
 	public void mouseDragged(Canvas canvas, Graphics g, MouseEvent e) {
 		if (exists) {
 			Canvas.snapToGrid(e);
+			if (e.isShiftDown() && route == null) beginRoute(canvas);
+			if (route != null) {
+				Location next = Location.create(e.getX(), e.getY());
+				if (!next.equals(cur)) {
+					cur = next;
+					hasDragged = true;
+					route.moveTo(cur);
+					canvas.repaint();
+				}
+				return;
+			}
 			int curX = e.getX();
 			int curY = e.getY();
 			if (!computeMove(curX, curY)) return;
@@ -246,11 +264,41 @@ public class WiringTool extends Tool {
 	
 	void resetClick() {
 		exists = false;
+		route = null;
+		shortening = null;
+	}
+
+	@Override
+	public void deselect(Canvas canvas) {
+		reset();
+	}
+
+	private void beginRoute(Canvas canvas) {
+		// Shift may be pressed after a normal drag has already formed an elbow.
+		route = new WireRoute(canvas.getCircuit(), start);
+		if (direction == HORIZONTAL) route.moveTo(Location.create(cur.getX(), start.getY()));
+		if (direction == VERTICAL) route.moveTo(Location.create(start.getX(), cur.getY()));
+		route.moveTo(cur);
+		shortening = null;
+		canvas.repaint();
 	}
 
 	@Override
 	public void mouseReleased(Canvas canvas, Graphics g, MouseEvent e) {
 		if (!exists) return;
+		if (route != null) {
+			mouseDragged(canvas, g, e);
+			if (!hasDragged) return;
+			CircuitMutation change = route.finish(canvas);
+			resetClick();
+			if (!change.isEmpty()) {
+				Action action = change.toAction(Strings.getter("routeWiresAction"));
+				canvas.getProject().doAction(action);
+				lastAction = action;
+			}
+			canvas.repaint();
+			return;
+		}
 
 		Canvas.snapToGrid(e);
 		int curX = e.getX();
@@ -298,7 +346,7 @@ public class WiringTool extends Tool {
 		}
 	}
 	
-	private Wire checkForRepairs(Canvas canvas, Wire w, Location end) {
+	static Wire checkForRepairs(Canvas canvas, Wire w, Location end) {
 		if (w.getLength() <= 10) return w; // don't repair a short wire to nothing
 		if (!canvas.getCircuit().getNonWires(end).isEmpty()) return w;
 
@@ -376,6 +424,7 @@ public class WiringTool extends Tool {
 	
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent event) {
+		if (handleRouteKey(canvas, event)) return;
 		switch (event.getKeyCode()) {
 		case KeyEvent.VK_BACK_SPACE:
 			if (lastAction != null && canvas.getProject().getLastAction() == lastAction) {
@@ -383,6 +432,24 @@ public class WiringTool extends Tool {
 				lastAction = null;
 			}
 		}
+	}
+
+	boolean handleRouteKey(Canvas canvas, KeyEvent event) {
+		if (!exists) return false;
+		if (event.getKeyCode() == KeyEvent.VK_SHIFT && route == null) {
+			beginRoute(canvas);
+		} else if (route == null) {
+			return false;
+		} else if (event.getKeyCode() == KeyEvent.VK_ESCAPE) {
+			resetClick();
+		} else if (event.getKeyCode() == KeyEvent.VK_BACK_SPACE) {
+			route.stepBack();
+		} else {
+			return false;
+		}
+		event.consume();
+		canvas.repaint();
+		return true;
 	}
 
 	@Override

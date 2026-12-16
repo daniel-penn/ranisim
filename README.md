@@ -1,6 +1,6 @@
 # Ranisim
 
-Ranisim is a UI-focused fork of Carl Burch’s Logisim 2.7.1. This branch keeps the original circuit format and simulator. The JAR includes the source, help and [GPL license](scripts/data/COPYING.TXT).
+Ranisim is a UI-focused fork of Carl Burch’s Logisim 2.7.1. This branch keeps the original circuit format and simulator. See the [cumulative changelog](CHANGELOG.md) for all changes since classic Logisim. The JAR includes the source, help and [GPL license](scripts/data/COPYING.TXT).
 
 ## Build and test on Linux
 
@@ -17,6 +17,12 @@ To also verify the generated circuit with stock Logisim, supply both JARs to the
 ```sh
 tests/run.sh ranisim-2.7.1.jar /path/to/logisim-2.7.1.jar
 ```
+
+## Drawing through multiple bends
+
+In the Edit tool, start on a port or wire. To start on blank canvas use Alt+Shift or select the Wiring tool. **Shift-drag** along the grid and turn wherever you want. You can also press Shift during an ordinary wire drag.
+
+Trace back to retract a new route, or start at an existing endpoint and follow the sections you want to remove. Dashed red marks removal. Turn away to extend the wire in a new direction. Backspace steps back one leg. Escape cancels. Release to apply everything in one undoable edit.
 
 ## Editor changes
 

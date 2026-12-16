@@ -1,0 +1,174 @@
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+import javax.swing.SwingUtilities;
+
+import com.cburch.logisim.circuit.CircuitMutation;
+import com.cburch.logisim.circuit.Wire;
+import com.cburch.logisim.data.Location;
+import com.cburch.logisim.file.Loader;
+import com.cburch.logisim.file.LogisimFile;
+import com.cburch.logisim.gui.main.Canvas;
+import com.cburch.logisim.proj.Action;
+import com.cburch.logisim.proj.Project;
+import com.cburch.logisim.std.base.Base;
+import com.cburch.logisim.tools.Tool;
+
+public class WireRouteTest {
+	private final Project project = new Project(LogisimFile.createNew(new Loader(null)));
+	private final Canvas canvas = new Canvas(project);
+	private final Base base = new Base();
+	private final Tool wiring = base.getTool("Wiring Tool");
+	private final Tool edit = base.getTool("Edit Tool");
+	private Tool tool;
+	private int x, y;
+
+	public static void main(String[] args) throws Exception {
+		SwingUtilities.invokeAndWait(() -> new WireRouteTest().run());
+	}
+
+	private void run() {
+		try {
+			// Back around a corner and change direction before releasing.
+			start(wiring, 10, 10, true);
+			move(70, 10, 70, 50, 110, 50, 110, 90, 110, 50, 90, 50, 90, 80, 150, 80);
+			expect();
+			release();
+			Wire a = wire(10, 10, 70, 10);
+			Wire b = wire(70, 10, 70, 50);
+			Wire c = wire(70, 50, 90, 50);
+			Wire d = wire(90, 50, 90, 80);
+			Wire e = wire(90, 80, 150, 80);
+			expect(a,b,c,d,e);
+			project.undoAction();
+			expect();
+
+			CircuitMutation seed = new CircuitMutation(canvas.getCircuit());
+			Wire branch = wire(70, 50, 70, 90);
+			seed.addAll(Arrays.asList(a,b,c,d,e,branch));
+			seed.execute();
+
+			// Follow an existing run backwards, partially shorten a segment,
+			// then leave it to route a new extension. Preserve the branch.
+			start(edit, 150, 80, true);
+			move(90, 80, 90, 50, 70, 50, 70, 10, 40, 10, 40, 40, 20, 40);
+			expect(a,b,c,d,e,branch);
+			if (edit.getHiddenComponents(canvas).size() != 5) throw new AssertionError("Preview");
+			release();
+			expect(wire(10,10,40,10), wire(40,10,40,40), wire(20,40,40,40), branch);
+			project.undoAction();
+			expect(a,b,c,d,e,branch);
+
+			start(edit, 150, 80, true);
+			move(90, 80, 90, 50, 70, 50, 70, 10, 10, 10);
+			release();
+			expect(branch);
+			project.undoAction();
+			expect(a,b,c,d,e,branch);
+
+			Action before = project.getLastAction();
+			start(edit, 150, 80, true);
+			move(90, 80, 90, 50, 90, 80, 150, 80);
+			release();
+			start(edit, 150, 80, true);
+			move(90, 80, 90, 50);
+			key(KeyEvent.VK_ESCAPE);
+			move(50, 50);
+			release();
+			expect(a,b,c,d,e,branch);
+			if (before != project.getLastAction()) throw new AssertionError("Cancel or no-op in history");
+
+			start(edit, 150, 80, true);
+			move(90, 80, 90, 50, 70, 50);
+			key(KeyEvent.VK_BACK_SPACE);
+			key(KeyEvent.VK_BACK_SPACE);
+			release();
+			expect(a,b,c,d,branch);
+			project.undoAction();
+
+			// A perpendicular crossing is not a junction or a retraction.
+			start(wiring, 120, 60, true);
+			move(120, 100, 150, 100);
+			release();
+			expect(a,b,c,d,e,branch,wire(120,60,120,100),wire(120,100,150,100));
+			project.undoAction();
+
+			// Engage Shift mid-drag. Its release before mouse-up keeps the path.
+			start(wiring, 200, 100, false);
+			move(230, 100, 230, 130);
+			key(KeyEvent.VK_SHIFT);
+			move(260, 130, 260, 150);
+			release();
+			expect(a,b,c,d,e,branch,wire(200,100,230,100),wire(230,100,230,130),
+					wire(230,130,260,130),wire(260,130,260,150));
+			project.undoAction();
+
+			// Classic drags still have one elbow and classic shortening still works.
+			start(wiring, 200, 100, false);
+			move(230, 100, 230, 130, 260, 130);
+			release();
+			expect(a,b,c,d,e,branch,wire(200,100,260,100),wire(260,100,260,130));
+			project.undoAction();
+			start(edit, 150, 80, false);
+			move(130,80);
+			release();
+			expect(a,b,c,d,wire(90,80,130,80),branch);
+			project.undoAction();
+
+			start(wiring, 300, 100, true);
+			for (int i = 1; i <= 100; i++) {
+				move(300 + 10*i, 90 + 10*i, 300 + 10*i, 100 + 10*i);
+			}
+			release();
+			if (canvas.getCircuit().getWires().size() != 206) throw new AssertionError("Long route");
+			project.undoAction();
+			expect(a,b,c,d,e,branch);
+		} finally {
+			canvas.closeCanvas();
+			project.getSimulator().shutDown();
+		}
+	}
+
+	private void start(Tool next, int x, int y, boolean shift) {
+		if (tool != null) tool.deselect(canvas);
+		tool = next;
+		tool.select(canvas);
+		this.x = x;
+		this.y = y;
+		tool.mousePressed(canvas, null, mouse(MouseEvent.MOUSE_PRESSED, shift ? MouseEvent.SHIFT_DOWN_MASK : 0));
+	}
+
+	private void move(int... coords) {
+		for (int i = 0; i < coords.length; i += 2) {
+			x = coords[i];
+			y = coords[i + 1];
+			tool.mouseDragged(canvas, null, mouse(MouseEvent.MOUSE_DRAGGED, MouseEvent.BUTTON1_DOWN_MASK));
+		}
+	}
+
+	private void release() {
+		tool.mouseReleased(canvas, null, mouse(MouseEvent.MOUSE_RELEASED, 0));
+	}
+
+	private MouseEvent mouse(int id, int modifiers) {
+		return new MouseEvent(canvas, id, System.currentTimeMillis(), modifiers, x, y, 1, false);
+	}
+
+	private void key(int code) {
+		tool.keyPressed(canvas, new KeyEvent(canvas, KeyEvent.KEY_PRESSED,
+				System.currentTimeMillis(), 0, code, KeyEvent.CHAR_UNDEFINED));
+	}
+
+	private static Wire wire(int x, int y, int u, int v) {
+		return Wire.create(Location.create(x,y), Location.create(u,v));
+	}
+
+	private void expect(Wire... wires) {
+		Set<Wire> expected = new HashSet<>(Arrays.asList(wires));
+		if (!canvas.getCircuit().getWires().equals(expected)) {
+			throw new AssertionError("Expected " + expected + ", got " + canvas.getCircuit().getWires());
+		}
+	}
+}

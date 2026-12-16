@@ -30,6 +30,10 @@ class CircuitLocker {
 	public boolean hasWriteLock() {
 		return mutatingThread == Thread.currentThread();
 	}
+
+	Lock readLock() {
+		return circuitLock.readLock();
+	}
 	
 	CircuitMutatorImpl getMutator() {
 		return mutatingMutator;

@@ -161,6 +161,7 @@ public class EditTool extends Tool {
 	
 	@Override
 	public void deselect(Canvas canvas) {
+		if (current == wiring) wiring.deselect(canvas);
 		current = select;
 		canvas.getSelection().setSuppressHandles(null);
 		cache.clear();
@@ -208,8 +209,10 @@ public class EditTool extends Tool {
 		boolean click = isClick(e) && current == wiring;
 		canvas.getSelection().setSuppressHandles(null);
 		current.mouseReleased(canvas, g, e);
+		// Edit never carries a pending wire into the next drag, even when a
+		// small movement exceeded the click threshold but stayed on one grid point.
+		if (current == wiring) wiring.resetClick();
 		if (click) {
-			wiring.resetClick();
 			select.mousePressed(canvas, g, e);
 			select.mouseReleased(canvas, g, e);
 		}
@@ -348,6 +351,13 @@ public class EditTool extends Tool {
 	
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent e) {
+		if (current == wiring && wiring.handleRouteKey(canvas, e)) {
+			if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+				pressX = -1;
+				canvas.getSelection().setSuppressHandles(null);
+			}
+			return;
+		}
 		switch (e.getKeyCode()) {
 		case KeyEvent.VK_BACK_SPACE:
 		case KeyEvent.VK_DELETE:
