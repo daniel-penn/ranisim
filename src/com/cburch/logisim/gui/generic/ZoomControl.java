@@ -7,20 +7,28 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.GraphicsEnvironment;
+import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
+import javax.swing.AbstractAction;
 import javax.swing.AbstractSpinnerModel;
+import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
+import javax.swing.KeyStroke;
 
 public class ZoomControl extends JPanel {
 	private class SpinnerModel extends AbstractSpinnerModel
 			implements PropertyChangeListener {
 		public Object getNextValue() {
+			if (model == null) return null;
 			double zoom = model.getZoomFactor();
 			double[] choices = model.getZoomOptions();
 			double factor = zoom * 100.0 * 1.001;
@@ -31,6 +39,7 @@ public class ZoomControl extends JPanel {
 		}
 
 		public Object getPreviousValue() {
+			if (model == null) return null;
 			double zoom = model.getZoomFactor();
 			double[] choices = model.getZoomOptions();
 			double factor = zoom * 100.0 * 0.999;
@@ -41,6 +50,7 @@ public class ZoomControl extends JPanel {
 		}
 
 		public Object getValue() {
+			if (model == null) return "";
 			double zoom = model.getZoomFactor();
 			return toString(zoom * 100.0);
 		}
@@ -56,19 +66,24 @@ public class ZoomControl extends JPanel {
 		}
 
 		public void setValue(Object value) {
-			if (value instanceof String) {
-				String s = (String) value;
+			if (model != null && value instanceof String) {
+				String s = ((String) value).trim();
 				if (s.endsWith("%")) s = s.substring(0, s.length() - 1);
-				s = s.trim();
 				try {
 					double zoom = Double.parseDouble(s) / 100.0;
-					model.setZoomFactor(zoom);
+					if (zoom > 0.0 && !Double.isInfinite(zoom)) {
+						model.setZoomFactor(zoom);
+					}
 				} catch (NumberFormatException e) { }
 			}
 		}
 
-		public void propertyChange(PropertyChangeEvent evt) {
+		private void refresh() {
 			fireStateChanged();
+		}
+
+		public void propertyChange(PropertyChangeEvent evt) {
+			refresh();
 		}
 	}
 	
@@ -89,7 +104,7 @@ public class ZoomControl extends JPanel {
 		}
 
 		private void update() {
-			boolean grid = model.getShowGrid();
+			boolean grid = model != null && model.getShowGrid();
 			if (grid != state) {
 				state = grid;
 				repaint();
@@ -117,7 +132,7 @@ public class ZoomControl extends JPanel {
 		public void mouseReleased(MouseEvent e) { }
 
 		public void mousePressed(MouseEvent e) {
-			model.setShowGrid(!state);
+			if (isEnabled() && model != null) model.setShowGrid(!state);
 		}
 
 		public void propertyChange(PropertyChangeEvent evt) {
@@ -132,36 +147,73 @@ public class ZoomControl extends JPanel {
 	
 	public ZoomControl(ZoomModel model) {
 		super(new BorderLayout());
-		this.model = model;
 		
 		spinnerModel = new SpinnerModel();
-		spinner = new JSpinner();
-		spinner.setModel(spinnerModel);
+		spinner = new JSpinner(spinnerModel);
 		this.add(spinner, BorderLayout.CENTER);
 		
 		grid = new GridIcon();
 		this.add(grid, BorderLayout.EAST);
-		grid.update();
-		
-		model.addPropertyChangeListener(ZoomModel.SHOW_GRID, grid);
-		model.addPropertyChangeListener(ZoomModel.ZOOM, spinnerModel);
+		setZoomModel(model);
+
+		int mask = GraphicsEnvironment.isHeadless() ? InputEvent.CTRL_DOWN_MASK
+				: getToolkit().getMenuShortcutKeyMask();
+		InputMap shortcuts = getInputMap(WHEN_IN_FOCUSED_WINDOW);
+		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, mask), "zoomIn");
+		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, mask | InputEvent.SHIFT_DOWN_MASK), "zoomIn");
+		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_PLUS, mask), "zoomIn");
+		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_PLUS, mask | InputEvent.SHIFT_DOWN_MASK), "zoomIn");
+		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_ADD, mask), "zoomIn");
+		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_MINUS, mask), "zoomOut");
+		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_SUBTRACT, mask), "zoomOut");
+		getActionMap().put("zoomIn", new ZoomAction(true));
+		getActionMap().put("zoomOut", new ZoomAction(false));
 	}
-	
+
+	private class ZoomAction extends AbstractAction {
+		private final boolean zoomIn;
+
+		ZoomAction(boolean zoomIn) {
+			this.zoomIn = zoomIn;
+		}
+
+		@Override
+		public boolean isEnabled() {
+			return ZoomControl.this.isEnabled() && model != null;
+		}
+
+		public void actionPerformed(ActionEvent event) {
+			if (!isEnabled()) return;
+			Object value = zoomIn ? spinnerModel.getNextValue() : spinnerModel.getPreviousValue();
+			spinnerModel.setValue(value);
+		}
+	}
+
+	private void updateEnabledState() {
+		boolean enabled = isEnabled() && model != null;
+		spinner.setEnabled(enabled);
+		grid.setEnabled(enabled);
+	}
+
+	@Override
+	public void setEnabled(boolean enabled) {
+		super.setEnabled(enabled);
+		updateEnabledState();
+	}
+
 	public void setZoomModel(ZoomModel value) {
 		ZoomModel oldModel = model;
-		if (oldModel != value) {
-			if (oldModel != null) {
-				oldModel.removePropertyChangeListener(ZoomModel.SHOW_GRID, grid);
-				oldModel.removePropertyChangeListener(ZoomModel.ZOOM, spinnerModel);
-			}
-			model = value;
-			spinnerModel = new SpinnerModel();
-			spinner.setModel(spinnerModel);
-			grid.update();
-			if (value != null) {
-				value.addPropertyChangeListener(ZoomModel.SHOW_GRID, grid);
-				value.addPropertyChangeListener(ZoomModel.ZOOM, spinnerModel);
-			}
+		if (oldModel != null) {
+			oldModel.removePropertyChangeListener(ZoomModel.SHOW_GRID, grid);
+			oldModel.removePropertyChangeListener(ZoomModel.ZOOM, spinnerModel);
 		}
+		model = value;
+		if (value != null) {
+			value.addPropertyChangeListener(ZoomModel.SHOW_GRID, grid);
+			value.addPropertyChangeListener(ZoomModel.ZOOM, spinnerModel);
+		}
+		spinnerModel.refresh();
+		grid.update();
+		updateEnabledState();
 	}
 }

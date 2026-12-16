@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.Set;
 
 import com.cburch.logisim.circuit.Circuit;
+import com.cburch.logisim.circuit.CircuitEvent;
+import com.cburch.logisim.circuit.CircuitListener;
 import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.data.AbstractAttributeSet;
@@ -20,14 +22,27 @@ import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeEvent;
 import com.cburch.logisim.data.AttributeListener;
 import com.cburch.logisim.data.AttributeSet;
+import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.util.UnmodifiableList;
 
 class SelectionAttributes extends AbstractAttributeSet {
 	private static final Attribute<?>[] EMPTY_ATTRIBUTES = new Attribute<?>[0];
 	private static final Object[] EMPTY_VALUES = new Object[0];
+	private static final Attribute<Object> WIRE_BIT_WIDTH =
+			new Attribute<Object>("wireBitWidth", Strings.getter("selectionWireBitWidth")) {
+				@Override
+				public String toDisplayString(Object value) {
+					return Wire.formatBitWidth((BitWidth) value);
+				}
+
+				@Override
+				public Object parse(String value) {
+					throw new UnsupportedOperationException("Wire width is derived");
+				}
+			};
 	
-	private class Listener implements Selection.Listener, AttributeListener {
+	private class Listener implements Selection.Listener, AttributeListener, CircuitListener {
 		public void selectionChanged(Selection.Event e) {
 			updateList(true);
 		}
@@ -40,6 +55,14 @@ class SelectionAttributes extends AbstractAttributeSet {
 
 		public void attributeValueChanged(AttributeEvent e) {
 			if (listening) {
+				updateList(false);
+			}
+		}
+
+		public void circuitChanged(CircuitEvent e) {
+			int action = e.getAction();
+			if ((action == CircuitEvent.TRANSACTION_DONE || action == CircuitEvent.ACTION_CLEAR)
+					&& listening && findIndex(WIRE_BIT_WIDTH) >= 0) {
 				updateList(false);
 			}
 		}
@@ -66,6 +89,7 @@ class SelectionAttributes extends AbstractAttributeSet {
 		this.attrsView = Collections.emptyList();
 
 		selection.addListener(listener);
+		canvas.getProject().addCircuitListener(listener);
 		updateList(true);
 		setListening(true);
 	}
@@ -106,6 +130,9 @@ class SelectionAttributes extends AbstractAttributeSet {
 		}
 		
 		LinkedHashMap<Attribute<Object>,Object> attrMap = computeAttributes(newSel);
+		if (!newSel.isEmpty() && newSel.iterator().next() instanceof Wire) {
+			attrMap.put(WIRE_BIT_WIDTH, getCommonWireWidth(newSel));
+		}
 		boolean same = isSame(attrMap, this.attrs, this.values);
 		
 		if (same) {
@@ -155,6 +182,18 @@ class SelectionAttributes extends AbstractAttributeSet {
 				fireAttributeListChanged();
 			}
 		}
+	}
+
+	private BitWidth getCommonWireWidth(Collection<Component> wires) {
+		Circuit circ = canvas.getCircuit();
+		if (circ == null) return BitWidth.UNKNOWN;
+		BitWidth common = null;
+		for (Component comp : wires) {
+			BitWidth width = circ.getWireWidth((Wire) comp);
+			if (common != null && !common.equals(width)) return null;
+			common = width;
+		}
+		return common;
 	}
 	
 	private static Set<Component> createSet(Collection<Component> comps) {
@@ -263,6 +302,7 @@ class SelectionAttributes extends AbstractAttributeSet {
 	
 	@Override
 	public boolean isReadOnly(Attribute<?> attr) {
+		if (attr == WIRE_BIT_WIDTH) return true;
 		Project proj = canvas.getProject();
 		Circuit circ = canvas.getCircuit();
 		if (!proj.getLogisimFile().contains(circ)) {
@@ -297,6 +337,7 @@ class SelectionAttributes extends AbstractAttributeSet {
 
 	@Override
 	public <V> void setValue(Attribute<V> attr, V value) {
+		if (attr == WIRE_BIT_WIDTH) throw new IllegalArgumentException("read only attribute");
 		Circuit circ = canvas.getCircuit();
 		if (selected.isEmpty() && circ != null) {
 			circ.getStaticAttributes().setValue(attr, value);

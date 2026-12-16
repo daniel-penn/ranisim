@@ -58,6 +58,7 @@ public class PokeTool extends Tool {
 			if (radix2 != null && v.getWidth() > 1) {
 				vStr += " / " + radix2.toString(v);
 			}
+			vStr += " (" + Wire.formatBitWidth(canvas.getCircuit().getWireWidth(wire)) + ")";
 			
 			FontMetrics fm = g.getFontMetrics();
 			g.setColor(caretColor);

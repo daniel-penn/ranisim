@@ -101,9 +101,6 @@ class GateAttributes extends AbstractAttributeSet {
 	public <V> void setValue(Attribute<V> attr, V value) {
 		if (attr == StdAttr.WIDTH) {
 			width = (BitWidth) value;
-			int bits = width.getWidth();
-			int mask = bits >= 32 ? -1 : ((1 << inputs) - 1);
-			negated &= mask;
 		} else if (attr == StdAttr.FACING) {
 			facing = (Direction) value;
 		} else if (attr == StdAttr.LABEL) {

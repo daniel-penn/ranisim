@@ -4,8 +4,6 @@
 package com.cburch.logisim.data;
 
 
-import javax.swing.JComboBox;
-
 import com.cburch.logisim.util.StringGetter;
 
 public class BitWidth implements Comparable<BitWidth> {
@@ -38,14 +36,8 @@ public class BitWidth implements Comparable<BitWidth> {
 
 		@Override
 		public java.awt.Component getCellEditor(BitWidth value) {
-			JComboBox combo = new JComboBox(choices);
-			if (value != null) {
-				int wid = value.getWidth();
-				if (wid <= 0 || wid > prefab.length) {
-					combo.addItem(value);
-				}
-				combo.setSelectedItem(value);
-			}
+			NumericComboBox<BitWidth> combo = new NumericComboBox<BitWidth>(choices, value);
+			if (value != null && combo.getSelectedIndex() < 0) combo.addItem(value);
 			return combo;
 		}
 	}

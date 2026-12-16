@@ -48,6 +48,12 @@ public final class Wire implements Component, AttributeSet, CustomHandles,
 	public static Wire create(Location e0, Location e1) {
 		return (Wire) cache.get(new Wire(e0, e1));
 	}
+
+	public static String formatBitWidth(BitWidth width) {
+		if (width.equals(BitWidth.UNKNOWN)) return Strings.get("wireBitWidthUnknown");
+		String key = width.getWidth() == 1 ? "wireBitWidthOne" : "wireBitWidthMany";
+		return Strings.get(key, width.toString());
+	}
 	
 	private class EndList extends AbstractList<EndData> {
 		@Override

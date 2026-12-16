@@ -57,7 +57,7 @@ public class BasicZoomModel implements ZoomModel {
 
 	public void setZoomFactor(double value) {
 		double oldValue = zoomFactor;
-		if (value != oldValue) {
+		if (value > 0.0 && !Double.isInfinite(value) && value != oldValue) {
 			zoomFactor = value;
 			support.firePropertyChange(ZoomModel.ZOOM, Double.valueOf(oldValue),
 					Double.valueOf(value));

@@ -8,6 +8,7 @@ import java.awt.Cursor;
 import java.awt.Graphics;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
+import java.util.function.UnaryOperator;
 
 import javax.swing.Icon;
 import javax.swing.JOptionPane;
@@ -394,18 +395,23 @@ public class AddTool extends Tool {
 	public void keyPressed(Canvas canvas, KeyEvent event) {
 		processKeyEvent(canvas, event, KeyConfigurationEvent.KEY_PRESSED);
 
-		if (!event.isConsumed() && event.getModifiersEx() == 0) {
-			switch (event.getKeyCode()) {
-			case KeyEvent.VK_UP:    setFacing(canvas, Direction.NORTH); break;
-			case KeyEvent.VK_DOWN:  setFacing(canvas, Direction.SOUTH); break;
-			case KeyEvent.VK_LEFT:  setFacing(canvas, Direction.WEST); break;
-			case KeyEvent.VK_RIGHT: setFacing(canvas, Direction.EAST); break;
-			case KeyEvent.VK_BACK_SPACE:
-				if (lastAddition != null && canvas.getProject().getLastAction() == lastAddition) {
-					canvas.getProject().undoAction();
-					lastAddition = null;
+		if (event.isConsumed()) return;
+		UnaryOperator<Direction> change = FacingKey.forEvent(event);
+		if (change != null) {
+			AttributeSet base = getBaseAttributes();
+			Attribute<Direction> attr = FacingKey.attribute(getFactory(), base);
+			if (attr != null) {
+				Direction facing = base.getValue(attr);
+				Direction next = change.apply(facing);
+				if (next != facing) {
+					canvas.getProject().doAction(ToolAttributeAction.create(this, attr, next));
 				}
+				event.consume();
 			}
+		} else if (event.getModifiersEx() == 0 && event.getKeyCode() == KeyEvent.VK_BACK_SPACE
+				&& lastAddition != null && canvas.getProject().getLastAction() == lastAddition) {
+			canvas.getProject().undoAction();
+			lastAddition = null;
 		}
 	}
 	
@@ -440,19 +446,6 @@ public class AddTool extends Tool {
 		}
 	}
 	
-	private void setFacing(Canvas canvas, Direction facing) {
-		ComponentFactory source = getFactory();
-		if (source == null) return;
-		AttributeSet base = getBaseAttributes();
-		Object feature = source.getFeature(ComponentFactory.FACING_ATTRIBUTE_KEY, base);
-		@SuppressWarnings("unchecked")
-		Attribute<Direction> attr = (Attribute<Direction>) feature;
-		if (attr != null) {
-			Action act = ToolAttributeAction.create(this, attr, facing);
-			canvas.getProject().doAction(act);
-		}
-	}
-
 	@Override
 	public void paintIcon(ComponentDrawContext c, int x, int y) {
 		FactoryDescription desc = description;

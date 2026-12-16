@@ -304,7 +304,7 @@ public class Attributes {
 		}
 		@Override
 		public Integer parse(String value) {
-			int v = (int) Long.parseLong(value);
+			int v = Integer.parseInt(value);
 			if (v < start) throw new NumberFormatException("integer too small");
 			if (v > end) throw new NumberFormatException("integer too large");
 			return Integer.valueOf(v);
@@ -320,10 +320,7 @@ public class Attributes {
 						options[i - start] = Integer.valueOf(i);
 					}
 				}
-				JComboBox combo = new JComboBox(options);
-				if (value == null) combo.setSelectedIndex(-1);
-				else combo.setSelectedItem(value);
-				return combo;
+				return new NumericComboBox<Integer>(options, value);
 			}
 		}
 	}

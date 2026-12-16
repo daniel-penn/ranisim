@@ -81,6 +81,7 @@ class CircuitWires {
 		HashMap<Location,WireBundle> pointBundles = new HashMap<Location,WireBundle>();
 		HashSet<WireBundle> bundles = new HashSet<WireBundle>();
 		boolean isValid = true;
+		HashSet<WireBundle> bundlesWithPointConflicts = new HashSet<WireBundle>();
 		// NOTE: It would make things more efficient if we also had
 		// a set of just the first bundle in each tree.
 		HashSet<WidthIncompatibilityData> incompatibilityData = null;
@@ -182,6 +183,16 @@ class CircuitWires {
 		if (qb != null && qb.isValid()) return qb.getWidth();
 
 		return BitWidth.UNKNOWN;
+	}
+
+	BitWidth getWireWidth(Wire wire) {
+		if (!wires.contains(wire)) return BitWidth.UNKNOWN;
+		BundleMap map = getBundleMap();
+		WireBundle bundle = map.getBundleAt(wire.getEnd0());
+		if (!map.isValid() || bundle == null || map.bundlesWithPointConflicts.contains(bundle)) {
+			return BitWidth.UNKNOWN;
+		}
+		return bundle.getWidth();
 	}
 
 	Location getWidthDeterminant(Location q) {
@@ -649,6 +660,8 @@ class CircuitWires {
 		if (exceptions != null && exceptions.size() > 0) {
 			for (WidthIncompatibilityData wid : exceptions) {
 				ret.addWidthIncompatibilityData(wid);
+				WireBundle bundle = ret.getBundleAt(wid.getPoint(0));
+				if (bundle != null) ret.bundlesWithPointConflicts.add(bundle);
 			}
 		}
 		for (WireBundle b : ret.getBundles()) {

@@ -2,7 +2,16 @@
 <project version="1.0">
 
  <lib name="0" desc="#Wiring" />
- <lib name="1" desc="#Gates" />
+ <lib name="1" desc="#Gates">
+  <tool name="AND Gate"><a name="inputs" val="2" /></tool>
+  <tool name="OR Gate"><a name="inputs" val="2" /></tool>
+  <tool name="NAND Gate"><a name="inputs" val="2" /></tool>
+  <tool name="NOR Gate"><a name="inputs" val="2" /></tool>
+  <tool name="XOR Gate"><a name="inputs" val="2" /></tool>
+  <tool name="XNOR Gate"><a name="inputs" val="2" /></tool>
+  <tool name="Odd Parity"><a name="inputs" val="2" /></tool>
+  <tool name="Even Parity"><a name="inputs" val="2" /></tool>
+ </lib>
  <lib name="2" desc="#Plexers" />
  <lib name="3" desc="#Arithmetic" />
  <lib name="4" desc="#Memory" />
@@ -38,8 +47,8 @@
    <a name="output" val="true" />
   </tool>
   <tool lib="1" name="NOT Gate" />
-  <tool lib="1" name="AND Gate" />
-  <tool lib="1" name="OR Gate" />
+  <tool lib="1" name="AND Gate"><a name="inputs" val="2" /></tool>
+  <tool lib="1" name="OR Gate"><a name="inputs" val="2" /></tool>
  </toolbar>
 
  <circuit name="main" />

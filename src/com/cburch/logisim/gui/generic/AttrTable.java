@@ -25,6 +25,7 @@ import javax.swing.JTextField;
 import javax.swing.JPanel;
 import javax.swing.JComboBox;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.event.CellEditorListener;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.TableModelEvent;
@@ -32,6 +33,7 @@ import javax.swing.event.TableModelListener;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableModel;
 
+import com.cburch.logisim.data.NumericComboBox;
 import com.cburch.logisim.util.JDialogOk;
 import com.cburch.logisim.util.JInputComponent;
 import com.cburch.logisim.util.LocaleListener;
@@ -252,6 +254,18 @@ public class AttrTable extends JPanel implements LocaleListener {
 		}
 
 		public boolean stopCellEditing() {
+			if (currentEditor instanceof NumericComboBox) {
+				NumericComboBox<?> box = (NumericComboBox<?>) currentEditor;
+				if (box.exactValue() == null) {
+					cancelCellEditing();
+					if (box.input().isEmpty()) return true;
+					JOptionPane.showMessageDialog(parent,
+							Strings.get("attributeChangeInvalidError") + " ("
+							+ box.getItemAt(0) + "–" + box.getItemAt(box.getItemCount() - 1) + ")",
+							Strings.get("attributeChangeInvalidTitle"), JOptionPane.WARNING_MESSAGE);
+					return true;
+				}
+			}
 			// Tells the editor to stop editing and accept any partially
 			// edited value as the value of the editor. 
 			fireEditingStopped();
@@ -263,8 +277,10 @@ public class AttrTable extends JPanel implements LocaleListener {
 			Component comp = currentEditor;
 			if (comp instanceof JTextField) {
 				return ((JTextField) comp).getText();
+			} else if (comp instanceof NumericComboBox) {
+				return ((NumericComboBox<?>) comp).exactValue();
 			} else if (comp instanceof JComboBox) {
-				return ((JComboBox) comp).getSelectedItem();
+				return ((JComboBox<?>) comp).getSelectedItem();
 			} else {
 				return null;
 			}
@@ -293,8 +309,20 @@ public class AttrTable extends JPanel implements LocaleListener {
 
 				Component editor = row.getEditor(parent);
 				if (editor instanceof JComboBox) {
-					((JComboBox) editor).addActionListener(this);
-					editor.addFocusListener(this);
+					JComboBox<?> box = (JComboBox<?>) editor;
+					box.addActionListener(this);
+					if (box instanceof NumericComboBox) {
+						Component field = box.getEditor().getEditorComponent();
+						field.addFocusListener(this);
+						SwingUtilities.invokeLater(() -> {
+							if (table.getEditorComponent() == box) {
+								field.requestFocusInWindow();
+								box.getEditor().selectAll();
+							}
+						});
+					} else {
+						editor.addFocusListener(this);
+					}
 				} else if (editor instanceof JInputComponent) {
 					JInputComponent input = (JInputComponent) editor;
 					MyDialog dlog;
@@ -327,6 +355,8 @@ public class AttrTable extends JPanel implements LocaleListener {
 		// FocusListener methods
 		//
 		public void focusLost(FocusEvent e) {
+			if (table.getEditorComponent() != currentEditor
+					|| !SwingUtilities.isDescendingFrom(e.getComponent(), currentEditor)) return;
 			Object dst = e.getOppositeComponent();
 			if (dst instanceof Component) {
 				Component p = (Component) dst;
@@ -349,7 +379,7 @@ public class AttrTable extends JPanel implements LocaleListener {
 		// ActionListener methods
 		//
 		public void actionPerformed(ActionEvent e) {
-			stopCellEditing();
+			if (e.getSource() == table.getEditorComponent()) stopCellEditing();
 		}
 
 	}

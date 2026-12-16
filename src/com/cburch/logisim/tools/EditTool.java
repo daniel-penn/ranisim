@@ -21,10 +21,7 @@ import com.cburch.logisim.circuit.CircuitListener;
 import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.comp.ComponentDrawContext;
-import com.cburch.logisim.comp.ComponentFactory;
-import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeSet;
-import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.data.Value;
 import com.cburch.logisim.gui.main.Canvas;
@@ -367,22 +364,6 @@ public class EditTool extends Tool {
 			canvas.getProject().doAction(act);
 			e.consume();
 			break;
-		case KeyEvent.VK_UP:
-			if (e.getModifiersEx() == 0) attemptReface(canvas, Direction.NORTH, e);
-			else                         select.keyPressed(canvas, e);
-			break;
-		case KeyEvent.VK_DOWN:
-			if (e.getModifiersEx() == 0) attemptReface(canvas, Direction.SOUTH, e);
-			else                         select.keyPressed(canvas, e);
-			break;
-		case KeyEvent.VK_LEFT:
-			if (e.getModifiersEx() == 0) attemptReface(canvas, Direction.WEST, e);
-			else                         select.keyPressed(canvas, e);
-			break;
-		case KeyEvent.VK_RIGHT:
-			if (e.getModifiersEx() == 0) attemptReface(canvas, Direction.EAST, e);
-			else                         select.keyPressed(canvas, e);
-			break;
 		case KeyEvent.VK_ALT:   updateLocation(canvas, e); e.consume(); break;
 		default:
 			select.keyPressed(canvas, e);
@@ -396,36 +377,6 @@ public class EditTool extends Tool {
 		default:
 			select.keyReleased(canvas, e);
 		}
-	}
-	
-	private void attemptReface(Canvas canvas, final Direction facing, KeyEvent e) {
-		if (e.getModifiersEx() == 0) {
-			final Circuit circuit = canvas.getCircuit();
-			final Selection sel = canvas.getSelection();
-			SetAttributeAction act = new SetAttributeAction(circuit,
-					Strings.getter("selectionRefaceAction"));
-			for (Component comp : sel.getComponents()) {
-				if (!(comp instanceof Wire)) {
-					Attribute<Direction> attr = getFacingAttribute(comp);
-					if (attr != null) {
-						act.set(comp, attr, facing);
-					}
-				}
-			}
-			if (!act.isEmpty()) {
-				canvas.getProject().doAction(act);
-				e.consume();
-			}
-		}
-	}
-	
-	private Attribute<Direction> getFacingAttribute(Component comp) {
-		AttributeSet attrs = comp.getAttributeSet();
-		Object key = ComponentFactory.FACING_ATTRIBUTE_KEY;
-		Attribute<?> a = (Attribute<?>) comp.getFactory().getFeature(key, attrs);
-		@SuppressWarnings("unchecked")
-		Attribute<Direction> ret = (Attribute<Direction>) a;
-		return ret;
 	}
 	
 	@Override

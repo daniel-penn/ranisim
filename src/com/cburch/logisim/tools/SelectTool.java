@@ -22,6 +22,7 @@ import com.cburch.logisim.comp.ComponentFactory;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeSet;
 import com.cburch.logisim.data.Bounds;
+import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.gui.main.Canvas;
 import com.cburch.logisim.gui.main.Selection;
@@ -46,6 +47,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 public class SelectTool extends Tool {
 	private static final Cursor selectCursor
@@ -400,11 +402,35 @@ public class SelectTool extends Tool {
 				}
 				break;
 			default:
-				processKeyEvent(canvas, e, KeyConfigurationEvent.KEY_PRESSED);
+				UnaryOperator<Direction> change = FacingKey.forEvent(e);
+				if (state == IDLE && change != null && changeFacing(canvas, change)) {
+					e.consume();
+				} else {
+					processKeyEvent(canvas, e, KeyConfigurationEvent.KEY_PRESSED);
+				}
 			}
 		}
 	}
 	
+	private boolean changeFacing(Canvas canvas, UnaryOperator<Direction> change) {
+		Circuit circuit = canvas.getCircuit();
+		if (!canvas.getProject().getLogisimFile().contains(circuit)) return false;
+		SetAttributeAction act = new SetAttributeAction(circuit,
+				Strings.getter("selectionRefaceAction"));
+		for (Component comp : canvas.getSelection().getComponents()) {
+			if (comp instanceof Wire) continue;
+			AttributeSet attrs = comp.getAttributeSet();
+			Attribute<Direction> attr = FacingKey.attribute(comp.getFactory(), attrs);
+			if (attr != null) {
+				Direction facing = attrs.getValue(attr);
+				Direction next = change.apply(facing);
+				if (next != facing) act.set(comp, attr, next);
+			}
+		}
+		if (!act.isEmpty()) canvas.getProject().doAction(act);
+		return !act.isEmpty();
+	}
+
 	@Override
 	public void keyReleased(Canvas canvas, KeyEvent e) {
 		if (state == MOVING && e.getKeyCode() == KeyEvent.VK_SHIFT) {

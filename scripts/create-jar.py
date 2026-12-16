@@ -113,7 +113,7 @@ if bin_dir is None:
 if temp_dir is None:
 	current = os.listdir(dest_dir)
 	for i in range(1, 11):
-		name = 'files' if i is 1 else 'files' + str(i)
+		name = 'files' if i == 1 else 'files' + str(i)
 		if name not in current:
 			temp_dir = os.path.join(dest_dir, name)
 			break
@@ -181,7 +181,7 @@ if bin_dir is None:
 					else:
 						file_path = build_path(path, file)
 					java_files.write(uncygwin(file_path) + '\n')
-	javac_args = [javac_exec, '-source', '1.5', '-target', '1.5',
+	javac_args = [javac_exec, '--release', '8', '-Xlint:-options', '-encoding', 'UTF-8',
 				'-d', uncygwin(temp_dir), '-classpath', classpath,
 				'@' + uncygwin(java_files_path, verbose=True)]
 	before_compile = time.time()
@@ -272,7 +272,7 @@ with open(build_path(temp_dir, 'META-INF/MANIFEST.MF'), 'w') as manifest:
 os.chdir(temp_dir)
 files_to_include = os.listdir('.')
 files_to_include.remove('META-INF')
-jar_filename = 'logisim-fragile-' + version + '.jar'
+jar_filename = 'ranisim-' + version + '.jar'
 jar_pathname = build_path(dest_dir, jar_filename, cygwin=False)
 system(jar_exec, 'fcm', jar_pathname, 'META-INF/MANIFEST.MF', *files_to_include)
 

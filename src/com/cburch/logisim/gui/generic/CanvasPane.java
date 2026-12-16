@@ -94,7 +94,7 @@ public class CanvasPane extends JScrollPane {
 			int orientation, int direction) {
 		int unit = supportScrollableUnitIncrement(visibleRect, orientation,
 			direction);
-		if (direction == SwingConstants.VERTICAL) {
+		if (orientation == SwingConstants.VERTICAL) {
 			return visibleRect.height / unit * unit;
 		} else {
 			return visibleRect.width / unit * unit;
@@ -104,7 +104,8 @@ public class CanvasPane extends JScrollPane {
 	public int supportScrollableUnitIncrement(Rectangle visibleRect,
 			int orientation, int direction) {
 		double zoom = getZoomFactor();
-		return (int) Math.round(10 * zoom);
+		long increment = Math.round(10 * zoom);
+		return (int) Math.max(1, Math.min(Integer.MAX_VALUE, increment));
 	}
 	
 	public Dimension supportPreferredSize(int width, int height) {

@@ -199,6 +199,11 @@ public class Circuit {
 		return wires.getWidth(p);
 	}
 
+	/** Returns the connected bus width, or UNKNOWN for absent or incompatible wiring. */
+	public BitWidth getWireWidth(Wire wire) {
+		return wires.getWireWidth(wire);
+	}
+
 	public Location getWidthDeterminant(Location p) {
 		return wires.getWidthDeterminant(p);
 	}
