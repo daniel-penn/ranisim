@@ -2,6 +2,12 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-17 · Ranisim branding: header and icon
+
+- Replaced the splash screen and Help → About header graphic (`About.java`, `src/resources/logisim/img/ranisim-header.png`) and the About dialog title (`Ranisim 2.7.1`) with the custom Ranisim header.
+- Replaced all website header banners (`www/*/header.png`, `www/*/header.svg`) across all locales (`de`, `el`, `en`, `es`, `pt`, `root`, `ru`).
+- Replaced all application icon variants (`src/resources/logisim/img/logisim-icon-{16,20,24,48,64,128}.png`), the website favicon (`www/root/logisim.ico`), and the macOS app/document icons (`scripts/data/Logisim.app/Contents/Resources/LogisimApp.icns`, `LogisimDoc.icns`) with the new multi-input OR gate icon.
+
 ## 2026-12-17 · Redo and horizontal scrolling
 
 - Added **Redo** (`Ctrl+Y`, `Cmd+Y` on macOS) to the Edit menu with translations across all bundled locales (`de`, `el`, `en`, `es`, `pt`, `ru`).
