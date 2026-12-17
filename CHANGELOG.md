@@ -2,6 +2,11 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-17 · Project files and original artwork
+
+- The repository includes the UX backlog and numbered Logisim artwork catalog under `docs/`. Entries #130 and #131 show the original macOS app and document icons. Earlier numbers are unchanged.
+- The classic build script uses the local `classic-2.7.1` branch and the documentation uses relative paths so the checkout can move. Both JARs can be rebuilt from the repository. The circuit format is unchanged.
+
 ## 2026-12-17 · Ranisim branding: header and icon
 
 - Replaced the splash screen and Help → About header graphic (`About.java`, `src/resources/logisim/img/ranisim-header.png`) and the About dialog title (`Ranisim 2.7.1`) with the custom Ranisim header.
