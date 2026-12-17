@@ -19,11 +19,11 @@ import com.cburch.logisim.data.AttributeListener;
 import com.cburch.logisim.file.LogisimFile;
 import com.cburch.logisim.file.ToolbarData;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.proj.ProjectEvent;
 import com.cburch.logisim.proj.ProjectListener;
 import com.cburch.logisim.tools.Tool;
-import com.cburch.logisim.util.InputEventUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -65,10 +65,8 @@ class LayoutToolbarModel extends AbstractToolbarModel {
 				if (item instanceof ToolItem) ++index;
 			}
 			if (index <= 10) {
-				if (index == 10) index = 0;
-				int mask = frame.getToolkit().getMenuShortcutKeyMask();
-				ret += " (" + InputEventUtil.toKeyDisplayString(mask)
-					+ "-" + index + ")";
+				String key = Shortcuts.display(Shortcuts.get("slot" + index).getKey());
+				if (!key.isEmpty()) ret += " (" + key + ")";
 			}
 			return ret;
 		}

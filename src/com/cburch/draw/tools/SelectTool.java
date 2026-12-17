@@ -29,6 +29,7 @@ import com.cburch.draw.model.HandleGesture;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Location;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.util.GraphicsUtil;
 import com.cburch.logisim.util.Icons;
 
@@ -281,6 +282,7 @@ public class SelectTool extends AbstractTool {
 	
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent e) {
+		if (e.getID() == KeyEvent.KEY_PRESSED) handleShortcut(canvas, e);
 		int code = e.getKeyCode();
 		if ((code == KeyEvent.VK_SHIFT || code == KeyEvent.VK_CONTROL
 				|| code == KeyEvent.VK_ALT) && curAction != IDLE) {
@@ -293,11 +295,9 @@ public class SelectTool extends AbstractTool {
 		keyPressed(canvas, e);
 	}
 	
-	@Override
-	public void keyTyped(Canvas canvas, KeyEvent e) {
-		char ch = e.getKeyChar();
+	private void handleShortcut(Canvas canvas, KeyEvent e) {
 		Selection selected = canvas.getSelection();
-		if ((ch == '\u0008' || ch == '\u007F') && !selected.isEmpty()) {
+		if (Shortcuts.deletes(e) && !selected.isEmpty()) {
 			ArrayList<CanvasObject> toRemove = new ArrayList<CanvasObject>();
 			for (CanvasObject shape : selected.getSelected()) {
 				if (shape.canRemove()) {
@@ -311,7 +311,7 @@ public class SelectTool extends AbstractTool {
 				selected.clearSelected();
 				repaintArea(canvas);
 			}
-		} else if (ch == '\u001b' && !selected.isEmpty()) {
+		} else if (Shortcuts.matches("cancel", e) && !selected.isEmpty()) {
 			selected.clearSelected();
 			repaintArea(canvas);
 		}

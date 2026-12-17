@@ -28,6 +28,7 @@ import com.cburch.logisim.gui.main.Canvas;
 import com.cburch.logisim.gui.main.Selection;
 import com.cburch.logisim.gui.main.SelectionActions;
 import com.cburch.logisim.gui.main.Selection.Event;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Action;
 import com.cburch.logisim.util.GraphicsUtil;
 
@@ -272,7 +273,7 @@ public class EditTool extends Tool {
 		int dx = mx - snapx;
 		int dy = my - snapy;
 		boolean isEligible = dx * dx + dy * dy < 36;
-		if ((mods & MouseEvent.ALT_DOWN_MASK) != 0) isEligible = true;
+		if (Shortcuts.held("invertTool", mods)) isEligible = true;
 		if (!isEligible) {
 			snapx = -1;
 			snapy = -1;
@@ -319,7 +320,7 @@ public class EditTool extends Tool {
 	}
 	
 	private boolean isWiringPoint(Canvas canvas, Location loc, int modsEx) {
-		boolean wiring = (modsEx & MouseEvent.ALT_DOWN_MASK) == 0;
+		boolean wiring = !Shortcuts.held("invertTool", modsEx);
 		boolean select = !wiring;
 		
 		if (canvas != null && canvas.getSelection() != null) {
@@ -352,15 +353,13 @@ public class EditTool extends Tool {
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent e) {
 		if (current == wiring && wiring.handleRouteKey(canvas, e)) {
-			if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+			if (Shortcuts.matchesDuringRoute("cancel", e)) {
 				pressX = -1;
 				canvas.getSelection().setSuppressHandles(null);
 			}
 			return;
 		}
-		switch (e.getKeyCode()) {
-		case KeyEvent.VK_BACK_SPACE:
-		case KeyEvent.VK_DELETE:
+		if (Shortcuts.deletes(e)) {
 			if (!canvas.getSelection().isEmpty()) {
 				Action act = SelectionActions.clear(canvas.getSelection());
 				canvas.getProject().doAction(act);
@@ -368,15 +367,15 @@ public class EditTool extends Tool {
 			} else {
 				wiring.keyPressed(canvas, e);
 			}
-			break;
-		case KeyEvent.VK_INSERT:
+		} else if (Shortcuts.matches("insert", e)) {
 			Action act = SelectionActions.duplicate(canvas.getSelection());
 			canvas.getProject().doAction(act);
 			e.consume();
-			break;
-		case KeyEvent.VK_ALT:   updateLocation(canvas, e); e.consume(); break;
-		default:
-			if (current != wiring) select.keyPressed(canvas, e);
+		} else if (Shortcuts.modifierKey("invertTool", e)) {
+			updateLocation(canvas, e);
+			e.consume();
+		} else if (current != wiring) {
+			select.keyPressed(canvas, e);
 		}
 	}
 	
@@ -386,9 +385,10 @@ public class EditTool extends Tool {
 			wiring.keyReleased(canvas, e);
 			if (e.isConsumed()) return;
 		}
-		switch (e.getKeyCode()) {
-		case KeyEvent.VK_ALT:   updateLocation(canvas, e); e.consume(); break;
-		default:
+		if (Shortcuts.modifierKey("invertTool", e)) {
+			updateLocation(canvas, e);
+			e.consume();
+		} else {
 			select.keyReleased(canvas, e);
 		}
 	}

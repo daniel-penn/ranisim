@@ -11,7 +11,6 @@ import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ComponentEvent;
 import java.awt.event.ComponentListener;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.beans.PropertyChangeEvent;
@@ -21,10 +20,10 @@ import javax.swing.AbstractAction;
 import javax.swing.InputMap;
 import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
-import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.util.MacCompatibility;
 
 public class CanvasPane extends JScrollPane {
@@ -92,16 +91,19 @@ public class CanvasPane extends JScrollPane {
 
 		addComponentListener(listener);
 		contents.setCanvasPane(this);
-		bindHorizontalKey(KeyEvent.VK_LEFT, -1);
-		bindHorizontalKey(KeyEvent.VK_RIGHT, 1);
+		bindHorizontalKey("Left", -1);
+		bindHorizontalKey("Right", 1);
+		InputMap keys = getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+		Shortcuts.bind(keys, "unitScrollUp", "moveUp");
+		Shortcuts.bind(keys, "unitScrollDown", "moveDown");
 	}
 
-	private void bindHorizontalKey(int key, final int direction) {
+	private void bindHorizontalKey(String key, final int direction) {
 		// The focused tool handles selection moves and placement directions first.
 		String name = direction < 0 ? "panLeft" : "panRight";
 		InputMap keys = getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
-		keys.put(KeyStroke.getKeyStroke(key, 0), name);
-		keys.put(KeyStroke.getKeyStroke(key, KeyEvent.SHIFT_DOWN_MASK), name);
+		Shortcuts.bind(keys, name, "move" + key);
+		Shortcuts.bind(keys, name, "detach" + key);
 		getActionMap().put(name, new AbstractAction() {
 			public void actionPerformed(ActionEvent e) {
 				scrollHorizontal(direction, 1, false);
@@ -126,13 +128,14 @@ public class CanvasPane extends JScrollPane {
 	@Override
 	protected void processMouseWheelEvent(MouseWheelEvent e) {
 		if (isWheelScrollingEnabled() && !e.isConsumed() && zoomModel != null
-				&& (e.isControlDown() || e.isMetaDown())) {
+				&& (Shortcuts.held("wheelZoom", e.getModifiersEx())
+						|| Shortcuts.held("wheelZoomAlt", e.getModifiersEx()))) {
 			Point point = SwingUtilities.convertPoint(this, e.getPoint(), getViewport());
 			zoomAt(point, getZoomFactor() * Math.pow(1.15, -e.getPreciseWheelRotation()));
 			e.consume();
 			return;
 		}
-		if (!isWheelScrollingEnabled() || !e.isShiftDown()) {
+		if (!isWheelScrollingEnabled() || !Shortcuts.held("wheelPan", e.getModifiersEx())) {
 			super.processMouseWheelEvent(e);
 			return;
 		}

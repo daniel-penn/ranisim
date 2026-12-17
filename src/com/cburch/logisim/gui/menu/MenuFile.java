@@ -5,15 +5,13 @@ package com.cburch.logisim.gui.menu;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 
 import javax.swing.JMenuItem;
-import javax.swing.KeyStroke;
 
 import com.cburch.logisim.gui.main.Frame;
 import com.cburch.logisim.gui.opts.OptionsFrame;
 import com.cburch.logisim.gui.prefs.PreferencesFrame;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.proj.ProjectActions;
 import com.cburch.logisim.util.MacCompatibility;
@@ -35,22 +33,15 @@ class MenuFile extends Menu implements ActionListener {
 		this.menubar = menubar;
 		openRecent = new OpenRecent(menubar);
 		
-		int menuMask = getToolkit().getMenuShortcutKeyMask();
-
-		newi.setAccelerator(KeyStroke.getKeyStroke(
-			KeyEvent.VK_N, menuMask));
-		open.setAccelerator(KeyStroke.getKeyStroke(
-			KeyEvent.VK_O, menuMask));
-		close.setAccelerator(KeyStroke.getKeyStroke(
-			KeyEvent.VK_W, menuMask | InputEvent.SHIFT_MASK));
-		save.setAccelerator(KeyStroke.getKeyStroke(
-			KeyEvent.VK_S, menuMask));
-		saveAs.setAccelerator(KeyStroke.getKeyStroke(
-			KeyEvent.VK_S, menuMask | InputEvent.SHIFT_MASK));
-		print.setAccelerator(KeyStroke.getKeyStroke(
-			KeyEvent.VK_P, menuMask));
-		quit.setAccelerator(KeyStroke.getKeyStroke(
-				KeyEvent.VK_Q, menuMask));
+		Shortcuts.bind(newi, "fileNewItem");
+		Shortcuts.bind(open, "fileOpenItem");
+		Shortcuts.bind(close, "fileCloseItem");
+		Shortcuts.bind(save, "fileSaveItem");
+		Shortcuts.bind(saveAs, "fileSaveAsItem");
+		Shortcuts.bind(exportImage, "fileExportImageItem");
+		Shortcuts.bind(print, "filePrintItem");
+		Shortcuts.bind(prefs, "filePreferencesItem");
+		Shortcuts.bind(quit, "fileQuitItem");
 
 		add(newi);
 		add(open);

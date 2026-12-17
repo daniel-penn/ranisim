@@ -10,6 +10,7 @@ import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Project;
 
 class MenuProject extends Menu {
@@ -57,6 +58,24 @@ class MenuProject extends Menu {
 
 	MenuProject(LogisimMenuBar menubar) {
 		this.menubar = menubar;
+
+		Shortcuts.bind(addCircuit, "projectAddCircuitItem");
+		Shortcuts.bind(loadBuiltin, "projectLoadBuiltinItem");
+		Shortcuts.bind(loadLogisim, "projectLoadLogisimItem");
+		Shortcuts.bind(loadJar, "projectLoadJarItem");
+		Shortcuts.bind(unload, "projectUnloadLibrariesItem");
+		Shortcuts.bind(moveUp, "projectMoveCircuitUpItem");
+		Shortcuts.bind(moveDown, "projectMoveCircuitDownItem");
+		Shortcuts.bind(setAsMain, "projectSetAsMainItem");
+		Shortcuts.bind(remove, "projectRemoveCircuitItem");
+		Shortcuts.bind(revertAppearance, "projectRevertAppearanceItem");
+		Shortcuts.bind(layout, "projectEditCircuitLayoutItem");
+		Shortcuts.bind(appearance, "projectEditCircuitAppearanceItem");
+		Shortcuts.bind(viewToolbox, "projectViewToolboxItem");
+		Shortcuts.bind(viewSimulation, "projectViewSimulationItem");
+		Shortcuts.bind(analyze, "projectAnalyzeCircuitItem");
+		Shortcuts.bind(stats, "projectGetCircuitStatisticsItem");
+		Shortcuts.bind(options, "projectOptionsItem");
 
 		menubar.registerItem(LogisimMenuBar.ADD_CIRCUIT, addCircuit);
 		loadBuiltin.addActionListener(myListener);

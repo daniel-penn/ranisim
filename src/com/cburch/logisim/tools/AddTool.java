@@ -32,6 +32,7 @@ import com.cburch.logisim.gui.main.Canvas;
 import com.cburch.logisim.gui.main.SelectionActions;
 import com.cburch.logisim.gui.main.ToolAttributeAction;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Action;
 import com.cburch.logisim.proj.Dependencies;
 import com.cburch.logisim.proj.Project;
@@ -420,6 +421,13 @@ public class AddTool extends Tool {
 		}
 	}
 	
+	public void preview(Canvas canvas) {
+		Location origin = canvas.getPlacementOrigin();
+		keyboard = confirmClick = false;
+		setState(canvas, SHOW_GHOST);
+		moveTo(canvas, null, origin.getX(), origin.getY());
+	}
+
 	private void detach(Canvas canvas) {
 		if (lastX == INVALID_COORD) {
 			Location origin = canvas.getPlacementOrigin();
@@ -432,12 +440,14 @@ public class AddTool extends Tool {
 
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent event) {
-		if (keyboard && event.getKeyCode() == KeyEvent.VK_ENTER) {
+		if (Shortcuts.matches("confirm", event) && (keyboard
+				|| (state == SHOW_GHOST && lastX != INVALID_COORD))) {
+			keyboard = true;
 			event.consume();
 			place(canvas, null);
 			return;
 		}
-		if (keyboard && event.getKeyCode() == KeyEvent.VK_ESCAPE) {
+		if (keyboard && Shortcuts.matches("cancel", event)) {
 			keyboard = confirmClick = false;
 			moveTo(canvas, null, INVALID_COORD, INVALID_COORD);
 			setState(canvas, SHOW_GHOST);
@@ -473,7 +483,7 @@ public class AddTool extends Tool {
 				}
 				event.consume();
 			}
-		} else if (event.getModifiersEx() == 0 && event.getKeyCode() == KeyEvent.VK_BACK_SPACE
+		} else if (Shortcuts.matches("backspace", event)
 				&& lastAddition != null && canvas.getProject().getLastAction() == lastAddition) {
 			canvas.getProject().undoAction();
 			lastAddition = null;

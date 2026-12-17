@@ -12,6 +12,12 @@ for test in EditorTest PlacementTest NudgeTest com.cburch.logisim.gui.generic.Pi
     echo "$test passed"
 done
 
+# Exercise preference loading across separate JVMs.
+for phase in write read reset; do
+    "${run[@]}" -cp "$tmp:$jarfile" ShortcutTest "$phase"
+done
+echo "Shortcut customization, persistence and reset passed"
+
 gate_test=com.cburch.logisim.std.gates.GateCompatibilityTest
 "${run[@]}" -cp "$tmp:$jarfile" "$gate_test" "$tmp/gates.circ"
 echo "Gate compatibility and polarity passed"

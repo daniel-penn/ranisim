@@ -62,6 +62,7 @@ public abstract class Tool implements AttributeDefaultProvider {
 	public void mouseExited(Canvas canvas, Graphics g, MouseEvent e) { }
 	public void mouseMoved(Canvas canvas, Graphics g, MouseEvent e) { }
 
+	public boolean isEditingText() { return false; }
 	public void keyTyped(Canvas canvas, KeyEvent e) { }
 	public void keyPressed(Canvas canvas, KeyEvent e) { }
 	public void keyReleased(Canvas canvas, KeyEvent e) { }

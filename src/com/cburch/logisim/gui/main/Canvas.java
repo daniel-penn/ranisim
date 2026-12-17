@@ -46,6 +46,7 @@ import com.cburch.logisim.gui.generic.CanvasPane;
 import com.cburch.logisim.gui.generic.CanvasPaneContents;
 import com.cburch.logisim.gui.generic.GridPainter;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.proj.ProjectEvent;
 import com.cburch.logisim.proj.ProjectListener;
@@ -53,6 +54,7 @@ import com.cburch.logisim.tools.AddTool;
 import com.cburch.logisim.tools.EditTool;
 import com.cburch.logisim.tools.Library;
 import com.cburch.logisim.tools.Tool;
+import com.cburch.logisim.tools.ToolShortcuts;
 import com.cburch.logisim.tools.ToolTipMaker;
 import com.cburch.logisim.util.GraphicsUtil;
 import com.cburch.logisim.util.LocaleListener;
@@ -176,15 +178,35 @@ public class Canvas extends JPanel
 		//
 		// KeyListener methods
 		//
+		private boolean suppressTyped;
+
 		public void keyPressed(KeyEvent e) {
 			Tool tool = proj.getTool();
-			if (tool != null) tool.keyPressed(Canvas.this, e);
+			suppressTyped = false;
+			boolean editing = tool != null && tool.isEditingText();
+			Shortcuts.Binding binding = Shortcuts.owner(Shortcuts.stroke(e));
+			if (binding != null && binding.isTool() && !editing && drag_tool == null) {
+				Tool next = ToolShortcuts.resolve(proj.getLogisimFile(), binding);
+				if (next != null) {
+					proj.setTool(next);
+					if (next instanceof AddTool) ((AddTool) next).preview(Canvas.this);
+					e.consume();
+				}
+			}
+			if (!e.isConsumed() && tool != null) tool.keyPressed(Canvas.this, e);
+			// A bound digit must not also change a component's attributes.
+			suppressTyped = !editing && (e.isConsumed() || (binding != null && !binding.isTool()));
+			if (editing && !e.isControlDown() && !e.isMetaDown() && !e.isAltDown()) e.consume();
 		}
 		public void keyReleased(KeyEvent e) {
 			Tool tool = proj.getTool();
 			if (tool != null) tool.keyReleased(Canvas.this, e);
 		}
 		public void keyTyped(KeyEvent e) {
+			if (suppressTyped) {
+				e.consume();
+				return;
+			}
 			Tool tool = proj.getTool();
 			if (tool != null) tool.keyTyped(Canvas.this, e);
 		}

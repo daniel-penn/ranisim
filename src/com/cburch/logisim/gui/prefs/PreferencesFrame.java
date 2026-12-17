@@ -90,6 +90,7 @@ public class PreferencesFrame extends LFrame {
 				new IntlOptions(this),
 				new WindowOptions(this),
 				new LayoutOptions(this),
+				new ShortcutOptions(this),
 				new ExperimentalOptions(this),
 		};
 		tabbedPane = new JTabbedPane();
@@ -105,7 +106,7 @@ public class PreferencesFrame extends LFrame {
 		close.addActionListener(myListener);
 
 		Container contents = getContentPane();
-		tabbedPane.setPreferredSize(new Dimension(450, 300));
+		tabbedPane.setPreferredSize(new Dimension(740, 464));
 		contents.add(tabbedPane, BorderLayout.CENTER);
 		contents.add(buttonPanel, BorderLayout.SOUTH);
 		

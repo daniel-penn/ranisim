@@ -7,10 +7,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
-import java.awt.GraphicsEnvironment;
 import java.awt.event.ActionEvent;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.beans.PropertyChangeEvent;
@@ -22,7 +19,8 @@ import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
-import javax.swing.KeyStroke;
+
+import com.cburch.logisim.prefs.Shortcuts;
 
 public class ZoomControl extends JPanel {
 	private class SpinnerModel extends AbstractSpinnerModel
@@ -156,18 +154,16 @@ public class ZoomControl extends JPanel {
 		this.add(grid, BorderLayout.EAST);
 		setZoomModel(initialModel);
 
-		int mask = GraphicsEnvironment.isHeadless() ? InputEvent.CTRL_DOWN_MASK
-				: getToolkit().getMenuShortcutKeyMask();
 		InputMap shortcuts = getInputMap(WHEN_IN_FOCUSED_WINDOW);
-		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, mask), "zoomIn");
-		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, mask | InputEvent.SHIFT_DOWN_MASK), "zoomIn");
-		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_PLUS, mask), "zoomIn");
-		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_PLUS, mask | InputEvent.SHIFT_DOWN_MASK), "zoomIn");
-		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_ADD, mask), "zoomIn");
-		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_MINUS, mask), "zoomOut");
-		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_SUBTRACT, mask), "zoomOut");
-		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_G, mask), "toggleGrid");
-		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_0, mask | InputEvent.SHIFT_DOWN_MASK), "actualSize");
+		Shortcuts.bind(shortcuts, "zoomIn", "zoomIn");
+		Shortcuts.bind(shortcuts, "zoomIn", "zoomInShift");
+		Shortcuts.bind(shortcuts, "zoomIn", "zoomInPlus");
+		Shortcuts.bind(shortcuts, "zoomIn", "zoomInShiftPlus");
+		Shortcuts.bind(shortcuts, "zoomIn", "zoomInPad");
+		Shortcuts.bind(shortcuts, "zoomOut", "zoomOut");
+		Shortcuts.bind(shortcuts, "zoomOut", "zoomOutPad");
+		Shortcuts.bind(shortcuts, "toggleGrid", "grid");
+		Shortcuts.bind(shortcuts, "actualSize", "zoomReset");
 		getActionMap().put("toggleGrid", new AbstractAction() {
 			public void actionPerformed(ActionEvent e) {
 				if (model != null && ZoomControl.this.isEnabled()) model.setShowGrid(!model.getShowGrid());

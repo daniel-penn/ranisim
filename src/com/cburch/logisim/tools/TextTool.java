@@ -258,6 +258,9 @@ public class TextTool extends Tool {
 	}
 
 	@Override
+	public boolean isEditingText() { return caret != null; }
+
+	@Override
 	public void keyPressed(Canvas canvas, KeyEvent e) {
 		if (caret != null) {
 			caret.keyPressed(e);

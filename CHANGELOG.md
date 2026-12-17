@@ -2,6 +2,13 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-17 · Customizable shortcuts and component placement
+
+- Open **Preferences → Shortcuts** to search by action, library or key. Filter for commands, components and tools, or customized entries. Double-click a row to record a binding. Clear or reset one row, or restore all defaults. Reassigning a key requires confirmation and clears its previous assignment.
+- Customize menu actions, simulation controls, editor movement and rotation, placement, deletion, wire retraction, pin label directions, toolbar slots, zoom, grid and the modifiers for layout mouse and wheel gestures. Menu labels and toolbar shortcut hints update in open windows.
+- Assign a key to a component, tool or named subcircuit. In the focused layout, the key selects the current project's tool and shows its preview at the pointer or viewport center. Move with the mouse or keyboard and click or press **Enter** to place. Component shortcuts start unassigned. A missing library is never imported automatically.
+- Existing defaults are preserved. The shortcuts listed below are defaults. Ordinary text editing, simulator input and operating system shortcuts stay separate. Bindings are stored in local preferences and never written to circuit files. Updated English help and added shortcut persistence, conflict and reset tests.
+
 ## 2026-12-17 · Placement previews, wire mode switching and panning
 
 - Release **Shift** during a wire drag to keep the route so far and return to a single movable elbow at the current tip. Press Shift again to resume tracing. This works while drawing or retracting, with one undo for the entire drag.

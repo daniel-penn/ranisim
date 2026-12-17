@@ -5,13 +5,11 @@ package com.cburch.logisim.gui.menu;
 
 import java.awt.event.ActionListener;
 import java.awt.event.ActionEvent;
-import java.awt.event.KeyEvent;
 
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JRadioButtonMenuItem;
 import javax.swing.ButtonGroup;
-import javax.swing.KeyStroke;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 
@@ -23,6 +21,7 @@ import com.cburch.logisim.circuit.Simulator;
 import com.cburch.logisim.circuit.SimulatorEvent;
 import com.cburch.logisim.circuit.SimulatorListener;
 import com.cburch.logisim.gui.log.LogFrame;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.util.StringUtil;
 
@@ -189,17 +188,12 @@ class MenuSimulate extends Menu {
 		menubar.registerItem(LogisimMenuBar.TICK_ENABLE, ticksEnabled);
 		menubar.registerItem(LogisimMenuBar.TICK_STEP, tickOnce);
 
-		int menuMask = getToolkit().getMenuShortcutKeyMask();
-		run.setAccelerator(KeyStroke.getKeyStroke(
-				KeyEvent.VK_E, menuMask));
-		reset.setAccelerator(KeyStroke.getKeyStroke(
-				KeyEvent.VK_R, menuMask));
-		step.setAccelerator(KeyStroke.getKeyStroke(
-				KeyEvent.VK_I, menuMask));
-		tickOnce.setAccelerator(KeyStroke.getKeyStroke(
-				KeyEvent.VK_T, menuMask));
-		ticksEnabled.setAccelerator(KeyStroke.getKeyStroke(
-				KeyEvent.VK_K, menuMask));
+		Shortcuts.bind(run, "simulateRunItem");
+		Shortcuts.bind(reset, "simulateResetItem");
+		Shortcuts.bind(step, "simulateStepItem");
+		Shortcuts.bind(tickOnce, "simulateTickOnceItem");
+		Shortcuts.bind(ticksEnabled, "simulateTickItem");
+		Shortcuts.bind(log, "simulateLogItem");
 
 		ButtonGroup bgroup = new ButtonGroup();
 		for (int i = 0; i < tickFreqs.length; i++) {
@@ -319,24 +313,23 @@ class MenuSimulate extends Menu {
 	}
 
 	private void recreateStateMenus() {
-		recreateStateMenu(downStateMenu, downStateItems, KeyEvent.VK_RIGHT);
-		recreateStateMenu(upStateMenu, upStateItems, KeyEvent.VK_LEFT);
+		recreateStateMenu(downStateMenu, downStateItems, "simulateDownStateMenu");
+		recreateStateMenu(upStateMenu, upStateItems, "simulateUpStateMenu");
 	}
 	
 	private void recreateStateMenu(JMenu menu,
-			ArrayList<CircuitStateMenuItem> items, int code) {
+			ArrayList<CircuitStateMenuItem> items, String shortcut) {
 		menu.removeAll();
 		menu.setEnabled(items.size() > 0);
 		boolean first = true;
-		int mask = getToolkit().getMenuShortcutKeyMask();
 		for (int i = items.size() - 1; i >= 0; i--) {
 			JMenuItem item = items.get(i);
 			menu.add(item);
 			if (first) {
-				item.setAccelerator(KeyStroke.getKeyStroke(code, mask));
+				Shortcuts.bind(item, shortcut);
 				first = false;
 			} else {
-				item.setAccelerator(null);
+				Shortcuts.bind(item, null);
 			}
 		}
 	}

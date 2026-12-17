@@ -23,6 +23,7 @@ import com.cburch.draw.shapes.DrawAttr;
 import com.cburch.draw.shapes.LineUtil;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.Location;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.util.Icons;
 
 public class CurveTool extends AbstractTool {
@@ -113,6 +114,7 @@ public class CurveTool extends AbstractTool {
 	
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent e) {
+		if (e.getID() == KeyEvent.KEY_PRESSED) handleShortcut(canvas, e);
 		int code = e.getKeyCode();
 		if (mouseDown && (code == KeyEvent.VK_SHIFT
 				|| code == KeyEvent.VK_CONTROL || code == KeyEvent.VK_ALT)) {
@@ -126,10 +128,8 @@ public class CurveTool extends AbstractTool {
 		keyPressed(canvas, e);
 	}
 
-	@Override
-	public void keyTyped(Canvas canvas, KeyEvent e) {
-		char ch = e.getKeyChar();
-		if (ch == '\u001b') { // escape key
+	private void handleShortcut(Canvas canvas, KeyEvent e) {
+		if (Shortcuts.matches("cancel", e)) {
 			state = BEFORE_CREATION;
 			repaintArea(canvas);
 			canvas.toolGestureComplete(this, null);

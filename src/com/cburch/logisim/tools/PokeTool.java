@@ -222,6 +222,9 @@ public class PokeTool extends Tool {
 	}
 
 	@Override
+	public boolean isEditingText() { return pokeCaret != null; }
+
+	@Override
 	public void keyPressed(Canvas canvas, KeyEvent e) {
 		if (pokeCaret != null) {
 			pokeCaret.keyPressed(e);

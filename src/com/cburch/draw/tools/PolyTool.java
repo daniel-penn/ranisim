@@ -23,6 +23,7 @@ import com.cburch.draw.shapes.LineUtil;
 import com.cburch.draw.shapes.Poly;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.Location;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.util.Icons;
 
 public class PolyTool extends AbstractTool {
@@ -123,6 +124,7 @@ public class PolyTool extends AbstractTool {
 	
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent e) {
+		if (e.getID() == KeyEvent.KEY_PRESSED) handleShortcut(canvas, e);
 		int code = e.getKeyCode();
 		if (active && mouseDown
 				&& (code == KeyEvent.VK_SHIFT || code == KeyEvent.VK_CONTROL)) {
@@ -135,16 +137,14 @@ public class PolyTool extends AbstractTool {
 		keyPressed(canvas, e);
 	}
 
-	@Override
-	public void keyTyped(Canvas canvas, KeyEvent e) {
+	private void handleShortcut(Canvas canvas, KeyEvent e) {
 		if (active) {
-			char ch = e.getKeyChar();
-			if (ch == '\u001b') { // escape key
+			if (Shortcuts.matches("cancel", e)) {
 				active = false;
 				locations.clear();
 				repaintArea(canvas);
 				canvas.toolGestureComplete(this, null);
-			} else if (ch == '\n') { // enter key
+			} else if (Shortcuts.matches("confirm", e)) {
 				CanvasObject add = commit(canvas);
 				canvas.toolGestureComplete(this, add);
 			}

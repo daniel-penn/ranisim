@@ -8,7 +8,6 @@ import java.awt.Frame;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 
 import javax.swing.ButtonGroup;
@@ -16,7 +15,8 @@ import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JRadioButtonMenuItem;
-import javax.swing.KeyStroke;
+
+import com.cburch.logisim.prefs.Shortcuts;
 
 public class WindowMenu extends JMenu {
 	private class MyListener implements LocaleListener, ActionListener {
@@ -72,10 +72,10 @@ public class WindowMenu extends JMenu {
 		this.owner = owner;
 		WindowMenuManager.addMenu(this);
 		
-		int menuMask = getToolkit().getMenuShortcutKeyMask();
-		minimize.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_M, menuMask));
-		close.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_W, menuMask));
-		
+		Shortcuts.bind(minimize, "windowMinimizeItem");
+		Shortcuts.bind(zoom, "windowZoomItem");
+		Shortcuts.bind(close, "windowCloseItem");
+
 		if (owner == null) {
 			minimize.setEnabled(false);
 			zoom.setEnabled(false);

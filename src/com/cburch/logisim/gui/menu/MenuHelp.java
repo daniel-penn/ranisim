@@ -3,6 +3,8 @@
 
 package com.cburch.logisim.gui.menu;
 
+import com.cburch.logisim.prefs.Shortcuts;
+
 import com.cburch.logisim.gui.generic.LFrame;
 import com.cburch.logisim.gui.start.About;
 import com.cburch.logisim.util.MacCompatibility;
@@ -32,6 +34,11 @@ class MenuHelp extends JMenu implements ActionListener {
 
 	public MenuHelp(LogisimMenuBar menubar) {
 		this.menubar = menubar;
+
+		Shortcuts.bind(tutorial, "helpTutorialItem");
+		Shortcuts.bind(guide, "helpGuideItem");
+		Shortcuts.bind(library, "helpLibraryItem");
+		Shortcuts.bind(about, "helpAboutItem");
 
 		tutorial.addActionListener(this);
 		guide.addActionListener(this);

@@ -8,7 +8,6 @@ import java.awt.Graphics;
 import java.awt.Point;
 import java.awt.dnd.DnDConstants;
 import java.awt.event.ActionEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.beans.PropertyChangeEvent;
@@ -25,7 +24,6 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTree;
-import javax.swing.KeyStroke;
 import javax.swing.ToolTipManager;
 import javax.swing.event.TreeModelEvent;
 import javax.swing.event.TreeModelListener;
@@ -48,6 +46,7 @@ import com.cburch.logisim.file.LogisimFile;
 import com.cburch.logisim.file.LibraryEvent;
 import com.cburch.logisim.file.LibraryListener;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.proj.ProjectEvent;
 import com.cburch.logisim.proj.ProjectListener;
@@ -564,10 +563,10 @@ public class ProjectExplorer extends JTree implements LocaleListener {
 		addTreeSelectionListener(myListener);
 		
 		InputMap imap = getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
-		imap.put(KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0), deleteAction);
-		imap.put(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0), deleteAction);
+		Shortcuts.bind(imap, "removeCircuit", "backspace");
+		Shortcuts.bind(imap, "removeCircuit", "editClearItem");
 		ActionMap amap = getActionMap();
-		amap.put(deleteAction, deleteAction);
+		amap.put("removeCircuit", deleteAction);
 
 		proj.addProjectListener(myListener);
 		proj.addLibraryListener(myListener);

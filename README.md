@@ -24,6 +24,14 @@ tests/run.sh ranisim-2.7.1.jar logisim-2.7.1.jar
 - [UX backlog](docs/Ranisim-UX.md) ([HTML view](docs/Ranisim-UX.html))
 - [Logisim artwork catalog](docs/logisim-logos.html) and [contact sheet](docs/logisim-logos.png)
 
+## Customize shortcuts
+
+Open **Preferences → Shortcuts**. Search for an action or key, or choose **Components and tools** to browse parts by library. Double-click a row, press a key combination and click **Assign**. **Reassign** transfers an occupied key. **Clear** removes one binding. **Reset** restores its default. **Reset all** also clears component shortcuts.
+
+For example, bind **AND Gate** to **A**. With the layout focused, press **A** to start placement. Move the preview with the pointer or arrows, rotate with **R** and press **Enter** or click to place. The shortcut uses the active project's tool and requires its library to be loaded. Subcircuit bindings apply by circuit name across projects.
+
+Changes apply immediately and persist in application preferences. The controls below show the defaults.
+
 ## Keyboard and gesture controls
 
 | Input | Effect |

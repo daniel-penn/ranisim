@@ -19,6 +19,7 @@ import com.cburch.logisim.comp.ComponentDrawContext;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.gui.main.Canvas;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Action;
 import com.cburch.logisim.util.GraphicsUtil;
 import com.cburch.logisim.util.Icons;
@@ -46,7 +47,7 @@ public class WiringTool extends Tool {
 	private Action lastAction = null;
 	private int direction = 0;
 	private WireRoute route;
-	// While Shift is up only the elbow beyond this snapshot follows the pointer.
+	// While tracing is paused only the elbow beyond this snapshot follows the pointer.
 	private WireRoute fixedRoute;
 
 	public WiringTool() {
@@ -209,7 +210,7 @@ public class WiringTool extends Tool {
 			hasDragged = false;
 			direction = 0;
 			fixedRoute = null;
-			route = e.isShiftDown() ? new WireRoute(canvas.getCircuit(), start) : null;
+			route = Shortcuts.held("traceWire", e.getModifiersEx()) ? new WireRoute(canvas.getCircuit(), start) : null;
 			
 			startShortening = !canvas.getCircuit().getWires(start).isEmpty();
 			shortening = null;
@@ -223,8 +224,8 @@ public class WiringTool extends Tool {
 	public void mouseDragged(Canvas canvas, Graphics g, MouseEvent e) {
 		if (exists) {
 			Canvas.snapToGrid(e);
-			if (e.isShiftDown() && (route == null || fixedRoute != null)) beginRoute(canvas);
-			if (!e.isShiftDown() && route != null && fixedRoute == null) endRoute();
+			if (Shortcuts.held("traceWire", e.getModifiersEx()) && (route == null || fixedRoute != null)) beginRoute(canvas);
+			if (!Shortcuts.held("traceWire", e.getModifiersEx()) && route != null && fixedRoute == null) endRoute();
 			if (route != null) {
 				Location next = Location.create(e.getX(), e.getY());
 				if (!next.equals(cur)) {
@@ -289,7 +290,7 @@ public class WiringTool extends Tool {
 
 	private void beginRoute(Canvas canvas) {
 		if (route == null) {
-			// Shift may be pressed after a normal drag has already formed an elbow.
+			// Tracing may start after a normal drag has already formed an elbow.
 			route = new WireRoute(canvas.getCircuit(), start);
 			appendCorner(cur);
 			route.moveTo(cur);
@@ -307,7 +308,7 @@ public class WiringTool extends Tool {
 
 	@Override
 	public void keyReleased(Canvas canvas, KeyEvent event) {
-		if (event.getKeyCode() == KeyEvent.VK_SHIFT && route != null && fixedRoute == null) {
+		if (Shortcuts.modifierKey("traceWire", event) && route != null && fixedRoute == null) {
 			endRoute();
 			event.consume();
 		}
@@ -455,8 +456,7 @@ public class WiringTool extends Tool {
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent event) {
 		if (handleRouteKey(canvas, event)) return;
-		switch (event.getKeyCode()) {
-		case KeyEvent.VK_BACK_SPACE:
+		if (Shortcuts.matches("backspace", event)) {
 			if (lastAction != null && canvas.getProject().getLastAction() == lastAction) {
 				canvas.getProject().undoAction();
 				lastAction = null;
@@ -466,13 +466,13 @@ public class WiringTool extends Tool {
 
 	boolean handleRouteKey(Canvas canvas, KeyEvent event) {
 		if (!exists) return false;
-		if (event.getKeyCode() == KeyEvent.VK_SHIFT && (route == null || fixedRoute != null)) {
+		if (Shortcuts.modifierKey("traceWire", event) && (route == null || fixedRoute != null)) {
 			beginRoute(canvas);
 		} else if (route == null) {
 			return false;
-		} else if (event.getKeyCode() == KeyEvent.VK_ESCAPE) {
+		} else if (Shortcuts.matchesDuringRoute("cancel", event)) {
 			resetClick();
-		} else if (event.getKeyCode() == KeyEvent.VK_BACK_SPACE) {
+		} else if (Shortcuts.matchesDuringRoute("backspace", event)) {
 			route.stepBack();
 			if (fixedRoute != null) endRoute();
 		} else {

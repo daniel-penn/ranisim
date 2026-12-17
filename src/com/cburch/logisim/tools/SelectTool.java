@@ -6,7 +6,6 @@ package com.cburch.logisim.tools;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Graphics;
-import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
@@ -29,6 +28,7 @@ import com.cburch.logisim.gui.main.Selection;
 import com.cburch.logisim.gui.main.SelectionActions;
 import com.cburch.logisim.gui.main.Selection.Event;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Action;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.tools.key.KeyConfigurationEvent;
@@ -242,7 +242,7 @@ public class SelectTool extends Tool {
 		// selection is being modified
 		Collection<Component> in_sel = sel.getComponentsContaining(start, g);
 		if (!in_sel.isEmpty()) {
-			if ((e.getModifiers() & InputEvent.SHIFT_MASK) == 0) {
+			if (!Shortcuts.held("extendSelection", e.getModifiersEx())) {
 				setState(proj, MOVING);
 				proj.repaintCanvas();
 				return;
@@ -258,7 +258,7 @@ public class SelectTool extends Tool {
 		// wants to add/reset selection
 		Collection<Component> clicked = circuit.getAllContaining(start, g);
 		if (!clicked.isEmpty()) {
-			if ((e.getModifiers() & InputEvent.SHIFT_MASK) == 0) {
+			if (!Shortcuts.held("extendSelection", e.getModifiersEx())) {
 				if (sel.getComponentsContaining(start).isEmpty()) {
 					Action act = SelectionActions.dropAll(sel);
 					if (act != null) {
@@ -277,8 +277,8 @@ public class SelectTool extends Tool {
 		}
 
 		// The user clicked on the background. This is a rectangular
-		// selection (maybe with the shift key down).
-		if ((e.getModifiers() & InputEvent.SHIFT_MASK) == 0) {
+		// selection, possibly extending the previous selection.
+		if (!Shortcuts.held("extendSelection", e.getModifiersEx())) {
 			Action act = SelectionActions.dropAll(sel);
 			if (act != null) {
 				proj.doAction(act);
@@ -329,13 +329,7 @@ public class SelectTool extends Tool {
 	}
 
 	private boolean shouldConnect(Canvas canvas, int modsEx) {
-		boolean shiftReleased = (modsEx & MouseEvent.SHIFT_DOWN_MASK) == 0;
-		boolean dflt = AppPreferences.MOVE_KEEP_CONNECT.getBoolean();
-		if (shiftReleased) {
-			return dflt;
-		} else {
-			return !dflt;
-		}
+		return AppPreferences.MOVE_KEEP_CONNECT.getBoolean() != Shortcuts.held("toggleConnect", modsEx);
 	}
 
 	@Override
@@ -420,11 +414,11 @@ public class SelectTool extends Tool {
 			return true;
 		}
 		if (state != IDLE) return false;
-		if (e.getModifiersEx() == 0 && e.getKeyCode() == KeyEvent.VK_ESCAPE && !floating) {
+		if (Shortcuts.matches("cancel", e) && !floating) {
 			SelectionActions.dropAll(sel);
 			return true;
 		}
-		if (e.getModifiersEx() == 0 && e.getKeyCode() == KeyEvent.VK_ENTER && floating) {
+		if (Shortcuts.matches("confirm", e) && floating) {
 			canvas.getProject().doAction(SelectionActions.dropAll(sel));
 			return true;
 		}
@@ -435,7 +429,8 @@ public class SelectTool extends Tool {
 		Bounds b = sel.getBounds();
 		if ((dx < 0 && b.getX() + dx < 0) || (dy < 0 && b.getY() + dy < 0)) return true;
 		canvas.setErrorMessage(null);
-		moveSelection(canvas, dx, dy, !e.isShiftDown() && AppPreferences.MOVE_KEEP_CONNECT.getBoolean());
+		boolean detached = Shortcuts.owner(Shortcuts.stroke(e)).id.startsWith("detach");
+		moveSelection(canvas, dx, dy, !detached && AppPreferences.MOVE_KEEP_CONNECT.getBoolean());
 		canvas.revealSelection();
 		return true;
 	}
@@ -492,19 +487,16 @@ public class SelectTool extends Tool {
 	public void keyPressed(Canvas canvas, KeyEvent e) {
 		if (selectionKey(canvas, e)) {
 			e.consume();
-		} else if (state == MOVING && e.getKeyCode() == KeyEvent.VK_SHIFT) {
+		} else if (state == MOVING && Shortcuts.modifierKey("toggleConnect", e)) {
 			handleMoveDrag(canvas, curDx, curDy, e.getModifiersEx());
 		} else {
-			switch (e.getKeyCode()) {
-			case KeyEvent.VK_BACK_SPACE:
-			case KeyEvent.VK_DELETE:
+			if (Shortcuts.deletes(e)) {
 				if (!canvas.getSelection().isEmpty()) {
 					Action act = SelectionActions.clear(canvas.getSelection());
 					canvas.getProject().doAction(act);
 					e.consume();
 				}
-				break;
-			default:
+			} else {
 				UnaryOperator<Direction> change = FacingKey.forEvent(e);
 				if (state == IDLE && change != null && changeFacing(canvas, change)) {
 					e.consume();
@@ -538,7 +530,7 @@ public class SelectTool extends Tool {
 
 	@Override
 	public void keyReleased(Canvas canvas, KeyEvent e) {
-		if (state == MOVING && e.getKeyCode() == KeyEvent.VK_SHIFT) {
+		if (state == MOVING && Shortcuts.modifierKey("toggleConnect", e)) {
 			handleMoveDrag(canvas, curDx, curDy, e.getModifiersEx());
 		} else {
 			processKeyEvent(canvas, e, KeyConfigurationEvent.KEY_RELEASED);
