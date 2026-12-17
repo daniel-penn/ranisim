@@ -12,11 +12,17 @@ tests/run.sh
 java -jar ranisim-2.7.1.jar
 ```
 
-To also verify the generated circuit with stock Logisim, supply both JARs to the tests.
+To also verify the generated circuit with stock Logisim, build `logisim-2.7.1.jar` from the `classic-2.7.1` branch and supply both JARs to the tests.
 
 ```sh
-tests/run.sh ranisim-2.7.1.jar /path/to/logisim-2.7.1.jar
+scripts/build-logisim.sh
+tests/run.sh ranisim-2.7.1.jar logisim-2.7.1.jar
 ```
+
+## Design notes and assets
+
+- [UX backlog](docs/Ranisim-UX.md) ([HTML view](docs/Ranisim-UX.html))
+- [Logisim artwork catalog](docs/logisim-logos.html) and [contact sheet](docs/logisim-logos.png)
 
 ## Drawing through multiple bends
 
