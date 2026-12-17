@@ -20,15 +20,14 @@ class MenuEdit extends Menu {
 	private class MyListener implements ProjectListener, ActionListener {
 		public void projectChanged(ProjectEvent e) {
 			Project proj = menubar.getProject();
-			Action last = proj == null ? null : proj.getLastAction();
-			if (last == null) {
-				undo.setText(Strings.get("editCantUndoItem"));
-				undo.setEnabled(false);
-			} else {
-				undo.setText(StringUtil.format(Strings.get("editUndoItem"),
-					last.getName()));
-				undo.setEnabled(true);
-			}
+			updateItem(undo, proj == null ? null : proj.getLastAction(), "editUndoItem", "editCantUndoItem");
+			updateItem(redo, proj == null ? null : proj.getRedoAction(), "editRedoItem", "editCantRedoItem");
+		}
+
+		private void updateItem(JMenuItem item, Action action, String label, String disabled) {
+			item.setEnabled(action != null);
+			item.setText(action == null ? Strings.get(disabled)
+					: StringUtil.format(Strings.get(label), action.getName()));
 		}
 
 		public void actionPerformed(ActionEvent e) {
@@ -36,12 +35,15 @@ class MenuEdit extends Menu {
 			Project proj = menubar.getProject();
 			if (src == undo) {
 				if (proj != null) proj.undoAction();
+			} else if (src == redo) {
+				if (proj != null) proj.redoAction();
 			}
 		}
 	}
 
 	private LogisimMenuBar menubar;
 	private JMenuItem undo  = new JMenuItem();
+	private JMenuItem redo  = new JMenuItem();
 	private MenuItemImpl cut    = new MenuItemImpl(this, LogisimMenuBar.CUT);
 	private MenuItemImpl copy   = new MenuItemImpl(this, LogisimMenuBar.COPY);
 	private MenuItemImpl paste  = new MenuItemImpl(this, LogisimMenuBar.PASTE);
@@ -62,6 +64,7 @@ class MenuEdit extends Menu {
 		int menuMask = getToolkit().getMenuShortcutKeyMask();
 		undo.setAccelerator(KeyStroke.getKeyStroke(
 				KeyEvent.VK_Z, menuMask));
+		redo.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Y, menuMask));
 		cut.setAccelerator(KeyStroke.getKeyStroke(
 			KeyEvent.VK_X, menuMask));
 		copy.setAccelerator(KeyStroke.getKeyStroke(
@@ -84,6 +87,7 @@ class MenuEdit extends Menu {
 				KeyEvent.VK_DOWN, menuMask | KeyEvent.SHIFT_DOWN_MASK));
 
 		add(undo);
+		add(redo);
 		addSeparator();
 		add(cut);
 		add(copy);
@@ -105,9 +109,11 @@ class MenuEdit extends Menu {
 		if (proj != null) {
 			proj.addProjectListener(myListener);
 			undo.addActionListener(myListener);
+			redo.addActionListener(myListener);
 		}
 
 		undo.setEnabled(false);
+		redo.setEnabled(false);
 		menubar.registerItem(LogisimMenuBar.CUT, cut);
 		menubar.registerItem(LogisimMenuBar.COPY, copy);
 		menubar.registerItem(LogisimMenuBar.PASTE, paste);

@@ -415,6 +415,7 @@ public class SelectTool extends Tool {
 	private boolean changeFacing(Canvas canvas, UnaryOperator<Direction> change) {
 		Circuit circuit = canvas.getCircuit();
 		if (!canvas.getProject().getLogisimFile().contains(circuit)) return false;
+		boolean handled = false;
 		SetAttributeAction act = new SetAttributeAction(circuit,
 				Strings.getter("selectionRefaceAction"));
 		for (Component comp : canvas.getSelection().getComponents()) {
@@ -422,13 +423,14 @@ public class SelectTool extends Tool {
 			AttributeSet attrs = comp.getAttributeSet();
 			Attribute<Direction> attr = FacingKey.attribute(comp.getFactory(), attrs);
 			if (attr != null) {
+				handled = true;
 				Direction facing = attrs.getValue(attr);
 				Direction next = change.apply(facing);
 				if (next != facing) act.set(comp, attr, next);
 			}
 		}
 		if (!act.isEmpty()) canvas.getProject().doAction(act);
-		return !act.isEmpty();
+		return handled;
 	}
 
 	@Override

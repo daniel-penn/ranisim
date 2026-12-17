@@ -38,3 +38,5 @@ Trace back to retract a new route, or start at an existing endpoint and follow t
 - Zoom in with Ctrl+= or Ctrl+plus and out with Ctrl+minus. Keypad plus and minus work too. On macOS use the platform menu modifier. The layout and appearance editors keep separate zoom levels.
 - Poke a wire or select it to read its connected width. An unresolved or conflicting connection shows “Unknown width”. The inspector leaves mixed widths blank.
 - Ctrl+0 selects the tenth tool. Delete and Backspace share the project tree’s removal action.
+- Redo undone edits with Ctrl+Y (Cmd+Y on macOS).
+- Pan horizontally with Shift+mouse wheel, horizontal tilt wheel, or Left/Right arrow keys when the active tool is not changing a part’s facing.

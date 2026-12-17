@@ -38,29 +38,29 @@ public class Selection extends SelectionBase {
 	}
 	
 	private class MyListener implements ProjectListener, CircuitListener {
-		private WeakHashMap<Action,SelectionSave> savedSelections;
-		
-		MyListener() {
-			savedSelections = new WeakHashMap<Action,SelectionSave>();
-		}
-		
+		private final WeakHashMap<Action, SelectionSave> before = new WeakHashMap<>();
+		private final WeakHashMap<Action, SelectionSave> after = new WeakHashMap<>();
+
 		public void projectChanged(ProjectEvent event) {
 			int type = event.getAction();
 			if (type == ProjectEvent.ACTION_START) {
-				SelectionSave save = SelectionSave.create(Selection.this);
-				savedSelections.put((Action) event.getData(), save);
-			} else if (type == ProjectEvent.ACTION_COMPLETE) {
-				SelectionSave save = savedSelections.get(event.getData());
-				if (save != null && save.isSame(Selection.this)) {
-					savedSelections.remove(event.getData());
-				}
-			} else if (type == ProjectEvent.ACTION_MERGE) {
-				SelectionSave save = savedSelections.get(event.getOldData());
-				savedSelections.put((Action) event.getData(), save);
-			} else if (type == ProjectEvent.UNDO_COMPLETE) {
-				Circuit circ = event.getProject().getCurrentCircuit();
+				before.put((Action) event.getData(), SelectionSave.create(Selection.this));
+			} else if (type == ProjectEvent.ACTION_COMPLETE || type == ProjectEvent.ACTION_MERGE) {
 				Action act = (Action) event.getData();
-				SelectionSave save = savedSelections.get(act);
+				if (act == null) return;
+				SelectionSave save = before.get(type == ProjectEvent.ACTION_MERGE
+						? event.getOldData() : act);
+				if (save != null && !save.isSame(Selection.this)) {
+					before.put(act, save);
+					after.put(act, SelectionSave.create(Selection.this));
+				} else {
+					before.remove(act);
+					after.remove(act);
+				}
+			} else if (type == ProjectEvent.UNDO_COMPLETE || type == ProjectEvent.REDO_COMPLETE) {
+				Circuit circ = event.getProject().getCurrentCircuit();
+				SelectionSave save = (type == ProjectEvent.UNDO_COMPLETE ? before : after)
+						.get(event.getData());
 				if (save != null) {
 					lifted.clear();
 					selected.clear();

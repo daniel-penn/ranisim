@@ -89,12 +89,34 @@ public class SelectionActions {
 		return new Translate(sel, dx, dy, repl);
 	}
 	
-	private static class Drop extends Action {
+	// Redo must reuse the original components. Repeating a paste or move from
+	// the live selection would create new objects and invalidate later edits.
+	private abstract static class SelectionEdit extends Action {
+		CircuitTransaction xnReverse;
+
+		abstract void apply(Project proj);
+
+		@Override
+		public final void doIt(Project proj) {
+			if (xnReverse == null) apply(proj);
+			else reverse();
+		}
+
+		@Override
+		public final void undo(Project proj) {
+			if (xnReverse != null) reverse();
+		}
+
+		private void reverse() {
+			xnReverse = xnReverse.execute().getReverseTransaction();
+		}
+	}
+
+	private static class Drop extends SelectionEdit {
 		private Selection sel;
 		private Component[] drops;
 		private int numDrops;
 		private SelectionSave before;
-		private CircuitTransaction xnReverse;
 		
 		Drop(Selection sel, Collection<Component> toDrop, int numDrops) {
 			this.sel = sel;
@@ -111,7 +133,7 @@ public class SelectionActions {
 		}
 
 		@Override
-		public void doIt(Project proj) {
+		void apply(Project proj) {
 			Circuit circuit = proj.getCurrentCircuit();
 			CircuitMutation xn = new CircuitMutation(circuit);
 			for (Component comp : drops) {
@@ -119,11 +141,6 @@ public class SelectionActions {
 			}
 			CircuitTransactionResult result = xn.execute();
 			xnReverse = result.getReverseTransaction();
-		}
-
-		@Override
-		public void undo(Project proj) {
-			xnReverse.execute();
 		}
 
 		@Override
@@ -142,9 +159,8 @@ public class SelectionActions {
 		}
 	}
 
-	private static class Delete extends Action {
+	private static class Delete extends SelectionEdit {
 		private Selection sel;
-		private CircuitTransaction xnReverse;
 
 		Delete(Selection sel) {
 			this.sel = sel;
@@ -156,23 +172,17 @@ public class SelectionActions {
 		}
 
 		@Override
-		public void doIt(Project proj) {
+		void apply(Project proj) {
 			Circuit circuit = proj.getCurrentCircuit();
 			CircuitMutation xn = new CircuitMutation(circuit);
 			sel.deleteAllHelper(xn);
 			CircuitTransactionResult result = xn.execute();
 			xnReverse = result.getReverseTransaction();
 		}
-
-		@Override
-		public void undo(Project proj) {
-			xnReverse.execute();
-		}
 	}
 
-	private static class Duplicate extends Action {
+	private static class Duplicate extends SelectionEdit {
 		private Selection sel;
-		private CircuitTransaction xnReverse;
 		private SelectionSave after;
 
 		Duplicate(Selection sel) {
@@ -185,7 +195,7 @@ public class SelectionActions {
 		}
 
 		@Override
-		public void doIt(Project proj) {
+		void apply(Project proj) {
 			Circuit circuit = proj.getCurrentCircuit();
 			CircuitMutation xn = new CircuitMutation(circuit);
 			sel.duplicateHelper(xn);
@@ -193,11 +203,6 @@ public class SelectionActions {
 			CircuitTransactionResult result = xn.execute();
 			xnReverse = result.getReverseTransaction();
 			after = SelectionSave.create(sel);
-		}
-
-		@Override
-		public void undo(Project proj) {
-			xnReverse.execute();
 		}
 	}
 
@@ -231,6 +236,7 @@ public class SelectionActions {
 	private static class Copy extends Action {
 		private Selection sel;
 		private Clipboard oldClip;
+		private Clipboard copied;
 
 		Copy(Selection sel) {
 			this.sel = sel;
@@ -247,7 +253,12 @@ public class SelectionActions {
 		@Override
 		public void doIt(Project proj) {
 			oldClip = Clipboard.get();
-			Clipboard.set(sel, sel.getAttributeSet());
+			if (copied == null) {
+				Clipboard.set(sel, sel.getAttributeSet());
+				copied = Clipboard.get();
+			} else {
+				Clipboard.set(copied);
+			}
 		}
 
 		@Override
@@ -376,9 +387,8 @@ public class SelectionActions {
 		return null;
 	}
 
-	private static class Paste extends Action {
+	private static class Paste extends SelectionEdit {
 		private Selection sel;
-		private CircuitTransaction xnReverse;
 		private SelectionSave after;
 		private HashMap<Component,Component> componentReplacements; 
 
@@ -393,7 +403,7 @@ public class SelectionActions {
 		}
 
 		@Override
-		public void doIt(Project proj) {
+		void apply(Project proj) {
 			Clipboard clip = Clipboard.get();
 			Circuit circuit = proj.getCurrentCircuit();
 			CircuitMutation xn = new CircuitMutation(circuit);
@@ -425,22 +435,14 @@ public class SelectionActions {
 			}
 			return toAdd;
 		}
-		
-		@Override
-		public void undo(Project proj) {
-			if (xnReverse != null) {
-				xnReverse.execute();
-			}
-		}
 	}
 
-	private static class Translate extends Action {
+	private static class Translate extends SelectionEdit {
 		private Selection sel;
 		private int dx;
 		private int dy;
 		private ReplacementMap replacements;
 		private SelectionSave before;
-		private CircuitTransaction xnReverse;
 		
 		Translate(Selection sel, int dx, int dy, ReplacementMap replacements) {
 			this.sel = sel;
@@ -456,7 +458,7 @@ public class SelectionActions {
 		}
 
 		@Override
-		public void doIt(Project proj) {
+		void apply(Project proj) {
 			Circuit circuit = proj.getCurrentCircuit();
 			CircuitMutation xn = new CircuitMutation(circuit);
 
@@ -467,11 +469,6 @@ public class SelectionActions {
 
 			CircuitTransactionResult result = xn.execute();
 			xnReverse = result.getReverseTransaction();
-		}
-
-		@Override
-		public void undo(Project proj) {
-			xnReverse.execute();
 		}
 
 		@Override

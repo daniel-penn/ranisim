@@ -38,9 +38,15 @@ public class Project {
 		CircuitState circuitState;
 		Action action;
 
-		public ActionData(CircuitState circuitState, Action action) {
+		// Identity distinguishes a new branch of history from the saved one.
+		final Object before;
+		final Object after;
+
+		ActionData(CircuitState circuitState, Action action, Object before) {
 			this.circuitState = circuitState;
 			this.action = action;
+			this.before = before;
+			this.after = action.isModification() ? new Object() : before;
 		}
 	}
 
@@ -81,7 +87,9 @@ public class Project {
 	private LogFrame logFrame = null;
 	private Tool tool = null;
 	private LinkedList<ActionData> undoLog = new LinkedList<ActionData>();
-	private int undoMods = 0;
+	private LinkedList<ActionData> redoLog = new LinkedList<ActionData>();
+	private Object revision = new Object();
+	private Object savedRevision = revision;
 	private EventSourceWeakSupport<ProjectListener> projectListeners
 		= new EventSourceWeakSupport<ProjectListener>();
 	private EventSourceWeakSupport<LibraryListener> fileListeners
@@ -184,7 +192,7 @@ public class Project {
 	}
 
 	public boolean isFileDirty() {
-		return undoMods != 0;
+		return revision != savedRevision;
 	}
 
 	public JFileChooser createChooser() {
@@ -270,7 +278,8 @@ public class Project {
 		stateMap.clear();
 		depends = new Dependencies(file);
 		undoLog.clear();
-		undoMods = 0;
+		redoLog.clear();
+		savedRevision = revision = new Object();
 		fireEvent(ProjectEvent.ACTION_SET_FILE, old, file);
 		setCurrentCircuit(file.getMainCircuit());
 		if (file != null) {
@@ -356,53 +365,66 @@ public class Project {
 		fireEvent(ProjectEvent.ACTION_SET_TOOL, old, tool);
 	}
 
+	public Action getRedoAction() {
+		return redoLog.isEmpty() ? null : redoLog.getLast().action;
+	}
+
 	public void doAction(Action act) {
 		if (act == null) return;
-		Action toAdd = act;
 		startupScreen = false;
-		if (!undoLog.isEmpty() && act.shouldAppendTo(getLastAction())) {
-			ActionData firstData = undoLog.removeLast();
-			Action first = firstData.action;
-			if (first.isModification()) --undoMods;
-			toAdd = first.append(act);
-			if (toAdd != null) {
-				undoLog.add(new ActionData(circuitState, toAdd));
-				if (toAdd.isModification()) ++undoMods;
-			}
-			fireEvent(new ProjectEvent(ProjectEvent.ACTION_START, this, act));
-			act.doIt(this);
-			file.setDirty(isFileDirty());
-			fireEvent(new ProjectEvent(ProjectEvent.ACTION_COMPLETE, this, act));
-			fireEvent(new ProjectEvent(ProjectEvent.ACTION_MERGE, this, first, toAdd));
-			return;
+		redoLog.clear();
+		Action first = null;
+		Action combined = act;
+		// Keep the saved state reachable even for edits that normally coalesce.
+		if (!undoLog.isEmpty() && revision != savedRevision
+				&& act.shouldAppendTo(getLastAction())) {
+			ActionData previous = undoLog.removeLast();
+			first = previous.action;
+			revision = previous.before;
+			combined = first.append(act);
 		}
-		undoLog.add(new ActionData(circuitState, toAdd));
+		if (combined != null) {
+			ActionData data = new ActionData(circuitState, combined, revision);
+			undoLog.addLast(data);
+			revision = data.after;
+			if (undoLog.size() > MAX_UNDO_SIZE) undoLog.removeFirst();
+		}
 		fireEvent(new ProjectEvent(ProjectEvent.ACTION_START, this, act));
 		act.doIt(this);
-		while (undoLog.size() > MAX_UNDO_SIZE) {
-			undoLog.removeFirst();
-		}
-		if (toAdd.isModification()) ++undoMods;
 		file.setDirty(isFileDirty());
 		fireEvent(new ProjectEvent(ProjectEvent.ACTION_COMPLETE, this, act));
+		if (first != null) {
+			fireEvent(new ProjectEvent(ProjectEvent.ACTION_MERGE, this, first, combined));
+		}
 	}
 
 	public void undoAction() {
-		if (undoLog != null && undoLog.size() > 0) {
-			ActionData data = undoLog.removeLast();
-			setCircuitState(data.circuitState);
-			Action action = data.action;
-			if (action.isModification()) --undoMods;
-			fireEvent(new ProjectEvent(ProjectEvent.UNDO_START, this, action));
-			action.undo(this);
-			file.setDirty(isFileDirty());
-			fireEvent(new ProjectEvent(ProjectEvent.UNDO_COMPLETE, this, action));
-		}
+		if (undoLog.isEmpty()) return;
+		ActionData data = undoLog.removeLast();
+		setCircuitState(data.circuitState);
+		fireEvent(new ProjectEvent(ProjectEvent.UNDO_START, this, data.action));
+		data.action.undo(this);
+		revision = data.before;
+		redoLog.addLast(data);
+		file.setDirty(isFileDirty());
+		fireEvent(new ProjectEvent(ProjectEvent.UNDO_COMPLETE, this, data.action));
+	}
+
+	public void redoAction() {
+		if (redoLog.isEmpty()) return;
+		ActionData data = redoLog.removeLast();
+		setCircuitState(data.circuitState);
+		fireEvent(new ProjectEvent(ProjectEvent.REDO_START, this, data.action));
+		data.action.doIt(this);
+		revision = data.after;
+		undoLog.addLast(data);
+		file.setDirty(isFileDirty());
+		fireEvent(new ProjectEvent(ProjectEvent.REDO_COMPLETE, this, data.action));
 	}
 
 	public void setFileAsClean() {
-		undoMods = 0;
-		file.setDirty(isFileDirty());
+		savedRevision = revision;
+		file.setDirty(false);
 	}
 
 	public void repaintCanvas() {

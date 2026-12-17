@@ -250,7 +250,8 @@ public class Canvas extends JPanel
 
 			if (act != ProjectEvent.ACTION_SELECTION
 					&& act != ProjectEvent.ACTION_START
-					&& act != ProjectEvent.UNDO_START) {
+					&& act != ProjectEvent.UNDO_START
+					&& act != ProjectEvent.REDO_START) {
 				completeAction();
 			}
 		}
@@ -829,6 +830,7 @@ public class Canvas extends JPanel
 
 	@Override
 	protected void processMouseEvent(MouseEvent e) {
+		if (canvasPane != null && canvasPane.handleHorizontalButton(e)) return;
 		repairMouseEvent(e);
 		super.processMouseEvent(e);
 	}

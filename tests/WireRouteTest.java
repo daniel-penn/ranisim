@@ -44,6 +44,10 @@ public class WireRouteTest {
 			expect(a,b,c,d,e);
 			project.undoAction();
 			expect();
+			project.redoAction();
+			expect(a,b,c,d,e);
+			project.undoAction();
+			expect();
 
 			CircuitMutation seed = new CircuitMutation(canvas.getCircuit());
 			Wire branch = wire(70, 50, 70, 90);

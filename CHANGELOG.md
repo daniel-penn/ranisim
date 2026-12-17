@@ -2,6 +2,13 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-17 · Redo and horizontal scrolling
+
+- Added **Redo** (`Ctrl+Y`, `Cmd+Y` on macOS) to the Edit menu with translations across all bundled locales (`de`, `el`, `en`, `es`, `pt`, `ru`).
+- Restores both before- and after-edit selections on undo/redo, preserves original component identity when redoing selection edits (drop, delete, duplicate, paste, translate, cut/copy), and tracks dirty state by revision identity so branching history after a save never falsely marks the file clean and edits do not coalesce across the saved revision.
+- Added horizontal canvas scrolling: **Shift+wheel** scrolls horizontally with fractional/subpixel accumulation, X11 horizontal tilt wheel events (buttons 6/7 via AWT buttons 4/5) scroll horizontally in both layout and appearance canvases without activating canvas tools, and **Left** / **Right** (including **Shift+Left** / **Shift+Right**) pan horizontally whenever the focused tool does not consume the arrow key for facing edits.
+- Added `HistoryTest`, `HorizontalScrollTest`, and redo checks in `WireRouteTest`.
+
 ## 2026-12-17 · Multi-bend wiring
 
 - Hold **Shift** while starting a wire or press it during a drag. Trace as many horizontal and vertical legs as needed in the Edit or Wiring tool. Shift can be released once routing has started. Ordinary dragging keeps the classic one-elbow behavior.
