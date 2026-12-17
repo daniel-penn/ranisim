@@ -24,6 +24,7 @@ public class WireRouteTest {
 	private final Tool edit = base.getTool("Edit Tool");
 	private Tool tool;
 	private int x, y;
+	private boolean shift;
 
 	public static void main(String[] args) throws Exception {
 		SwingUtilities.invokeAndWait(() -> new WireRouteTest().run());
@@ -49,10 +50,42 @@ public class WireRouteTest {
 			project.undoAction();
 			expect();
 
+			// Releasing Shift locks the prefix. Only the final elbow follows the cursor.
+			start(wiring, 10, 10, true);
+			move(70, 10, 70, 50);
+			releaseShift();
+			move(100, 50, 100, 90, 140, 90);
+			expect();
+			release();
+			expect(a, b, wire(70,50,140,50), wire(140,50,140,90));
+			project.undoAction();
+			expect();
+			start(wiring, 10, 10, true);
+			move(70, 10, 70, 50);
+			releaseShift();
+			move(100, 50, 100, 90, 140, 90);
+			key(KeyEvent.VK_SHIFT);
+			move(190,90,190,130);
+			release();
+			expect(a, b, wire(70,50,140,50), wire(140,50,140,90),
+					wire(140,90,190,90), wire(190,90,190,130));
+			project.undoAction();
+			expect();
+
 			CircuitMutation seed = new CircuitMutation(canvas.getCircuit());
 			Wire branch = wire(70, 50, 70, 90);
 			seed.addAll(Arrays.asList(a,b,c,d,e,branch));
 			seed.execute();
+
+			start(edit, 150, 80, true);
+			move(90, 80, 90, 60);
+			releaseShift();
+			move(110, 60, 110, 100, 130, 100);
+			expect(a,b,c,d,e,branch);
+			release();
+			expect(a,b,c,branch,wire(90,50,90,60),wire(90,60,130,60),wire(130,60,130,100));
+			project.undoAction();
+			expect(a,b,c,d,e,branch);
 
 			// Follow an existing run backwards, partially shorten a segment,
 			// then leave it to route a new extension. Preserve the branch.
@@ -138,6 +171,7 @@ public class WireRouteTest {
 	private void start(Tool next, int x, int y, boolean shift) {
 		if (tool != null) tool.deselect(canvas);
 		tool = next;
+		this.shift = shift;
 		tool.select(canvas);
 		this.x = x;
 		this.y = y;
@@ -148,7 +182,8 @@ public class WireRouteTest {
 		for (int i = 0; i < coords.length; i += 2) {
 			x = coords[i];
 			y = coords[i + 1];
-			tool.mouseDragged(canvas, null, mouse(MouseEvent.MOUSE_DRAGGED, MouseEvent.BUTTON1_DOWN_MASK));
+			tool.mouseDragged(canvas, null, mouse(MouseEvent.MOUSE_DRAGGED, MouseEvent.BUTTON1_DOWN_MASK
+					| (shift ? MouseEvent.SHIFT_DOWN_MASK : 0)));
 		}
 	}
 
@@ -160,7 +195,14 @@ public class WireRouteTest {
 		return new MouseEvent(canvas, id, System.currentTimeMillis(), modifiers, x, y, 1, false);
 	}
 
+	private void releaseShift() {
+		shift = false;
+		tool.keyReleased(canvas, new KeyEvent(canvas, KeyEvent.KEY_RELEASED,
+				System.currentTimeMillis(), 0, KeyEvent.VK_SHIFT, KeyEvent.CHAR_UNDEFINED));
+	}
+
 	private void key(int code) {
+		if (code == KeyEvent.VK_SHIFT) shift = true;
 		tool.keyPressed(canvas, new KeyEvent(canvas, KeyEvent.KEY_PRESSED,
 				System.currentTimeMillis(), 0, code, KeyEvent.CHAR_UNDEFINED));
 	}

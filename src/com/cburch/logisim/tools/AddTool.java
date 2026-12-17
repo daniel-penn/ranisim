@@ -70,6 +70,8 @@ public class AddTool extends Tool {
 	private int lastX = INVALID_COORD;
 	private int lastY = INVALID_COORD;
 	private int state = SHOW_GHOST;
+	private boolean keyboard;
+	private boolean confirmClick;
 	private Action lastAddition;
 	private boolean keyHandlerTried;
 	private KeyConfigurator keyHandler;
@@ -221,7 +223,7 @@ public class AddTool extends Tool {
 		if (x == INVALID_COORD || y == INVALID_COORD) return;
 		ComponentFactory source = getFactory();
 		if (source == null) return;
-		if (state == SHOW_GHOST) {
+		if (state == SHOW_GHOST || keyboard) {
 			source.drawGhost(context, Color.GRAY, x, y, getBaseAttributes());
 		} else if (state == SHOW_ADD) {
 			source.drawGhost(context, Color.BLACK, x, y, getBaseAttributes());
@@ -246,6 +248,7 @@ public class AddTool extends Tool {
 
 	@Override
 	public void deselect(Canvas canvas) {
+		keyboard = confirmClick = false;
 		setState(canvas, SHOW_GHOST);
 		moveTo(canvas, canvas.getGraphics(), INVALID_COORD, INVALID_COORD);
 		bounds = null;
@@ -275,6 +278,7 @@ public class AddTool extends Tool {
 	@Override
 	public void mouseExited(Canvas canvas, Graphics g,
 			MouseEvent e) {
+		if (keyboard) return;
 		if (state == SHOW_GHOST) {
 			moveTo(canvas, canvas.getGraphics(), INVALID_COORD, INVALID_COORD);
 			setState(canvas, SHOW_NONE);
@@ -286,6 +290,7 @@ public class AddTool extends Tool {
 
 	@Override
 	public void mouseMoved(Canvas canvas, Graphics g, MouseEvent e) {
+		if (keyboard) return;
 		if (state != SHOW_NONE) {
 			if (shouldSnap) Canvas.snapToGrid(e);
 			moveTo(canvas, g, e.getX(), e.getY());
@@ -294,21 +299,11 @@ public class AddTool extends Tool {
 
 	@Override
 	public void mousePressed(Canvas canvas, Graphics g, MouseEvent e) {
-		// verify the addition would be valid
-		Circuit circ = canvas.getCircuit();
-		if (!canvas.getProject().getLogisimFile().contains(circ)) {
-			canvas.setErrorMessage(Strings.getter("cannotModifyError"));
+		if (!canAdd(canvas)) return;
+		if (keyboard) {
+			confirmClick = e.getButton() == MouseEvent.BUTTON1;
 			return;
 		}
-		if (factory instanceof SubcircuitFactory) {
-			SubcircuitFactory circFact = (SubcircuitFactory) factory;
-			Dependencies depends = canvas.getProject().getDependencies();
-			if (!depends.canAdd(circ, circFact.getSubcircuit())) {
-				canvas.setErrorMessage(Strings.getter("circularError"));
-				return;
-			}
-		}
-
 		if (shouldSnap) Canvas.snapToGrid(e);
 		moveTo(canvas, g, e.getX(), e.getY());
 		setState(canvas, SHOW_ADD);
@@ -316,23 +311,56 @@ public class AddTool extends Tool {
 
 	@Override
 	public void mouseDragged(Canvas canvas, Graphics g, MouseEvent e) {
+		if (keyboard) return;
 		if (state != SHOW_NONE) {
 			if (shouldSnap) Canvas.snapToGrid(e);
 			moveTo(canvas, g, e.getX(), e.getY());
 		}
 	}
 
+	private boolean canAdd(Canvas canvas) {
+		// verify the addition would be valid
+		Circuit circ = canvas.getCircuit();
+		if (!canvas.getProject().getLogisimFile().contains(circ)) {
+			canvas.setErrorMessage(Strings.getter("cannotModifyError"));
+			return false;
+		}
+		if (getFactory() == null) return false;
+		if (factory instanceof SubcircuitFactory) {
+			SubcircuitFactory circFact = (SubcircuitFactory) factory;
+			Dependencies depends = canvas.getProject().getDependencies();
+			if (!depends.canAdd(circ, circFact.getSubcircuit())) {
+				canvas.setErrorMessage(Strings.getter("circularError"));
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	@Override
-	public void mouseReleased(Canvas canvas, Graphics g,
-			MouseEvent e) {
-		Component added = null;
+	public void mouseReleased(Canvas canvas, Graphics g, MouseEvent e) {
+		if (keyboard) {
+			if (confirmClick && e.getButton() == MouseEvent.BUTTON1) {
+				confirmClick = false;
+				place(canvas, g);
+			}
+			return;
+		}
+		if (state != SHOW_ADD && state != SHOW_ADD_NO) return;
 		if (state == SHOW_ADD) {
-			Circuit circ = canvas.getCircuit();
-			if (!canvas.getProject().getLogisimFile().contains(circ)) return;
 			if (shouldSnap) Canvas.snapToGrid(e);
 			moveTo(canvas, g, e.getX(), e.getY());
+		}
+		place(canvas, g);
+	}
 
-			Location loc = Location.create(e.getX(), e.getY());
+	private void place(Canvas canvas, Graphics g) {
+		Component added = null;
+		if (keyboard || state == SHOW_ADD) {
+			if (!canAdd(canvas)) return;
+			Circuit circ = canvas.getCircuit();
+			Location loc = Location.create(lastX, lastY);
 			AttributeSet attrsCopy = (AttributeSet) attrs.clone();
 			ComponentFactory source = getFactory();
 			if (source == null) return;
@@ -343,7 +371,7 @@ public class AddTool extends Tool {
 				return;
 			}
 			
-			Bounds bds = c.getBounds(g);
+			Bounds bds = g == null ? c.getBounds() : c.getBounds(g);
 			if (bds.getX() < 0 || bds.getY() < 0) {
 				canvas.setErrorMessage(Strings.getter("negativeCoordError"));
 				return;
@@ -356,6 +384,7 @@ public class AddTool extends Tool {
 				canvas.getProject().doAction(action);
 				lastAddition = action;
 				added = c;
+				keyboard = confirmClick = false;
 			} catch (CircuitException ex) {
 				JOptionPane.showMessageDialog(canvas.getProject().getFrame(),
 					ex.getMessage());
@@ -391,8 +420,43 @@ public class AddTool extends Tool {
 		}
 	}
 	
+	private void detach(Canvas canvas) {
+		if (lastX == INVALID_COORD) {
+			Location origin = canvas.getPlacementOrigin();
+			moveTo(canvas, null, origin.getX(), origin.getY());
+		}
+		keyboard = true;
+		confirmClick = false;
+		state = SHOW_GHOST;
+	}
+
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent event) {
+		if (keyboard && event.getKeyCode() == KeyEvent.VK_ENTER) {
+			event.consume();
+			place(canvas, null);
+			return;
+		}
+		if (keyboard && event.getKeyCode() == KeyEvent.VK_ESCAPE) {
+			keyboard = confirmClick = false;
+			moveTo(canvas, null, INVALID_COORD, INVALID_COORD);
+			setState(canvas, SHOW_GHOST);
+			event.consume();
+			return;
+		}
+		Direction arrow = FacingKey.arrow(event);
+		if (arrow != null) {
+			event.consume();
+			if (!canAdd(canvas)) return;
+			detach(canvas);
+			Location next = Location.create(lastX, lastY).translate(arrow, 10);
+			Bounds b = getFactory().getOffsetBounds(getBaseAttributes()).translate(next.getX(), next.getY());
+			if ((next.getX() < lastX && b.getX() < 0) || (next.getY() < lastY && b.getY() < 0)) return;
+			canvas.setErrorMessage(null);
+			moveTo(canvas, null, next.getX(), next.getY());
+			canvas.revealBounds(b);
+			return;
+		}
 		processKeyEvent(canvas, event, KeyConfigurationEvent.KEY_PRESSED);
 
 		if (event.isConsumed()) return;
@@ -401,6 +465,7 @@ public class AddTool extends Tool {
 			AttributeSet base = getBaseAttributes();
 			Attribute<Direction> attr = FacingKey.attribute(getFactory(), base);
 			if (attr != null) {
+				detach(canvas);
 				Direction facing = base.getValue(attr);
 				Direction next = change.apply(facing);
 				if (next != facing) {

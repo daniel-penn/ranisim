@@ -242,7 +242,7 @@ public class AppearanceCanvas extends Canvas
 
 	@Override
 	protected void processMouseEvent(MouseEvent e) {
-		if (canvasPane != null && canvasPane.handleHorizontalButton(e)) return;
+		if (canvasPane != null && (canvasPane.handlePan(e) || canvasPane.handleHorizontalButton(e))) return;
 		repairEvent(e, grid.getZoomFactor());
 		super.processMouseEvent(e);
 	}
@@ -262,6 +262,7 @@ public class AppearanceCanvas extends Canvas
 
 	@Override
 	protected void processMouseMotionEvent(MouseEvent e) {
+		if (canvasPane != null && canvasPane.handlePan(e)) return;
 		repairEvent(e, grid.getZoomFactor());
 		super.processMouseMotionEvent(e);
 	}

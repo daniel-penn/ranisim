@@ -233,6 +233,11 @@ public class SelectTool extends Tool {
 		curDy = 0;
 		moveGesture = null;
 
+		if (sel.isKeyboardPlacement() && e.getButton() == MouseEvent.BUTTON1) {
+			proj.doAction(SelectionActions.dropAll(sel));
+			return;
+		}
+
 		// if the user clicks into the selection,
 		// selection is being modified
 		Collection<Component> in_sel = sel.getComponentsContaining(start, g);
@@ -394,37 +399,93 @@ public class SelectTool extends Tool {
 
 	private boolean selectionKey(Canvas canvas, KeyEvent e) {
 		Selection sel = canvas.getSelection();
-		int mods = e.getModifiersEx();
-		if (state != IDLE || sel.isEmpty() || (mods != 0 && mods != KeyEvent.SHIFT_DOWN_MASK)) {
-			return false;
+		if (sel.isEmpty()) return false;
+		boolean floating = !sel.getFloatingComponents().isEmpty();
+		Direction arrow = FacingKey.arrow(e);
+		UnaryOperator<Direction> turn = FacingKey.forEvent(e);
+		if (floating && (arrow != null || turn != null) && (state == IDLE || state == MOVING)) {
+			int dx = state == MOVING ? curDx : 0;
+			int dy = state == MOVING ? curDy : 0;
+			if (state == MOVING) {
+				setState(canvas.getProject(), IDLE);
+				moveGesture = null;
+				drawConnections = false;
+			}
+			if (arrow != null) {
+				Location delta = Location.create(0, 0).translate(arrow, 10);
+				dx += delta.getX();
+				dy += delta.getY();
+			}
+			positionFloating(canvas, dx, dy, turn);
+			return true;
 		}
-		int step = e.isShiftDown() ? 50 : 10;
-		int dx = 0;
-		int dy = 0;
-		switch (e.getKeyCode()) {
-		case KeyEvent.VK_LEFT:  dx = -step; break;
-		case KeyEvent.VK_RIGHT: dx = step; break;
-		case KeyEvent.VK_UP:    dy = -step; break;
-		case KeyEvent.VK_DOWN:  dy = step; break;
-		case KeyEvent.VK_ESCAPE:
-			if (mods != 0 || !sel.getFloatingComponents().isEmpty()) return false;
+		if (state != IDLE) return false;
+		if (e.getModifiersEx() == 0 && e.getKeyCode() == KeyEvent.VK_ESCAPE && !floating) {
 			SelectionActions.dropAll(sel);
 			return true;
-		case KeyEvent.VK_ENTER:
-			if (mods != 0 || sel.getFloatingComponents().isEmpty()) return false;
+		}
+		if (e.getModifiersEx() == 0 && e.getKeyCode() == KeyEvent.VK_ENTER && floating) {
 			canvas.getProject().doAction(SelectionActions.dropAll(sel));
 			return true;
-		default:
-			return false;
 		}
-
+		if (arrow == null || (e.getModifiersEx() & KeyEvent.BUTTON1_DOWN_MASK) != 0) return false;
+		Location delta = Location.create(0, 0).translate(arrow, 10);
+		int dx = delta.getX();
+		int dy = delta.getY();
 		Bounds b = sel.getBounds();
 		if ((dx < 0 && b.getX() + dx < 0) || (dy < 0 && b.getY() + dy < 0)) return true;
 		canvas.setErrorMessage(null);
-		// Shift changes the step size, not the user's keep-connected preference.
-		moveSelection(canvas, dx, dy, AppPreferences.MOVE_KEEP_CONNECT.getBoolean());
+		moveSelection(canvas, dx, dy, !e.isShiftDown() && AppPreferences.MOVE_KEEP_CONNECT.getBoolean());
 		canvas.revealSelection();
 		return true;
+	}
+
+	private void positionFloating(Canvas canvas, int dx, int dy, UnaryOperator<Direction> turn) {
+		Selection sel = canvas.getSelection();
+		Collection<Component> floating = sel.getFloatingComponents();
+		// Rotate the whole group, including both ends of every wire. Preserve
+		// the upper-left of its grid anchors so inverse turns round-trip exactly.
+		Location first = floating.iterator().next().getLocation();
+		int x = first.getX(), y = first.getY(), maxX = x, maxY = y;
+		for (Component c : floating) {
+			Location a = c.getLocation();
+			Location b = c instanceof Wire ? ((Wire) c).getEnd1() : a;
+			x = Math.min(x, a.getX());
+			y = Math.min(y, a.getY());
+			maxX = Math.max(maxX, b.getX());
+			maxY = Math.max(maxY, b.getY());
+		}
+		Direction to = turn == null ? Direction.EAST : turn.apply(Direction.EAST);
+		if (to == Direction.SOUTH) dx += maxY - y;
+		if (to == Direction.NORTH) dy += maxX - x;
+		ArrayList<Component> next = new ArrayList<>();
+		for (Component c : floating) {
+			Location loc = c.getLocation().rotate(Direction.EAST, to, x, y).translate(dx, dy);
+			Component copy;
+			if (c instanceof Wire) {
+				Location end = ((Wire) c).getEnd1().rotate(Direction.EAST, to, x, y).translate(dx, dy);
+				copy = Wire.create(loc, end);
+			} else {
+				AttributeSet attrs = (AttributeSet) c.getAttributeSet().clone();
+				Attribute<Direction> attr = FacingKey.attribute(c.getFactory(), attrs);
+				if (turn != null && attr != null) attrs.setValue(attr, turn.apply(attrs.getValue(attr)));
+				copy = c.getFactory().createComponent(loc, attrs);
+			}
+			Bounds bounds = copy.getBounds();
+			if (bounds.getX() < 0 || bounds.getY() < 0) {
+				canvas.setErrorMessage(Strings.getter("negativeCoordError"));
+				return;
+			}
+			if (canvas.getCircuit().hasConflict(copy)) {
+				canvas.setErrorMessage(Strings.getter("exclusiveError"));
+				return;
+			}
+			next.add(copy);
+		}
+		canvas.setErrorMessage(null);
+		SelectionActions.positionFloating(sel, next);
+		canvas.revealSelection();
+		canvas.repaint();
 	}
 
 	@Override

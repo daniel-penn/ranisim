@@ -31,6 +31,16 @@ final class WireRoute {
 		points.add(start);
 	}
 
+	WireRoute(WireRoute prefix) {
+		circuit = prefix.circuit;
+		points.addAll(prefix.points);
+		preview();
+	}
+
+	Location tip() {
+		return points.get(points.size() - 1);
+	}
+
 	Set<Component> hidden() {
 		return removed;
 	}

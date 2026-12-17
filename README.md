@@ -28,10 +28,11 @@ tests/run.sh ranisim-2.7.1.jar logisim-2.7.1.jar
 
 | Input | Effect |
 | --- | --- |
-| Arrows / Shift+arrows | Move selected items in Edit or Select by one / five grid squares, respecting the keep-connected preference. |
-| R / Shift+R | Rotate clockwise / counterclockwise. Placement arrows still set facing. |
-| Escape | Clear a placed selection or cancel an active multi-bend route. |
-| Enter | Place a floating paste or duplicate. |
+| Arrows / Shift+arrows | Move one grid square. Hold Shift to leave unselected wires in place. |
+| R / Shift+R | Rotate clockwise / counterclockwise. Floating groups rotate as a unit. |
+| Escape | Clear a placed selection, resume mouse placement for a new part, or cancel a multi-bend route. |
+| Enter or left click | Confirm a keyboard-positioned component, paste or duplicate. |
+| Middle-button drag | Pan the layout or appearance canvas. |
 | Ctrl+G | Toggle the active grid. |
 | Ctrl+Shift+0 | Reset the active editor to 100% zoom. |
 | Ctrl+scroll | Zoom around the pointer. |
@@ -43,7 +44,7 @@ Native Linux pinch uses XInput2 on X11 or XWayland, with touch events from XI 2.
 
 ## Drawing through multiple bends
 
-In the Edit tool, start on a port or wire. To start on blank canvas use Alt+Shift or select the Wiring tool. **Shift-drag** along the grid and turn wherever you want. You can also press Shift during an ordinary wire drag.
+In the Edit tool, start on a port or wire. To start on blank canvas use Alt+Shift or select the Wiring tool. **Shift-drag** along the grid and turn wherever you want. Release Shift to keep the route up to the current tip and drag a normal one-elbow wire from there. Press Shift again to resume tracing.
 
 Trace back to retract a new route, or start at an existing endpoint and follow the sections you want to remove. Dashed red marks removal. Turn away to extend the wire in a new direction. Backspace steps back one leg. Escape cancels. Release to apply everything in one undoable edit.
 
@@ -51,7 +52,7 @@ Trace back to retract a new route, or start at an existing endpoint and follow t
 
 - New projects using the bundled template start multi-input gates at two inputs. In existing circuits a missing input count still means five. Saved tool settings and custom templates keep their values.
 - Type an input count or bit width and press Enter or Tab, or choose from the dropdown. Escape cancels. Changing data width preserves input inversions.
-- Press R to turn a part clockwise or Shift+R to turn it counterclockwise before or after placement. Each selected part turns in place. Wires stay put. Use the arrow keys for absolute facing during placement and Ctrl+Z to undo.
+- Press R to turn a part clockwise or Shift+R to turn it counterclockwise before or after placement. Placed parts rotate individually. Arrows and rotation detach the placement preview from the pointer. Adjust it as often as needed before confirming.
 - Zoom in with Ctrl+= or Ctrl+plus and out with Ctrl+minus. Keypad plus and minus work too. On macOS use the platform menu modifier. The layout and appearance editors keep separate zoom levels.
 - Poke a wire or select it to read its connected width. An unresolved or conflicting connection shows “Unknown width”. The inspector leaves mixed widths blank.
 - Ctrl+0 selects the tenth tool. Delete and Backspace share the project tree’s removal action.

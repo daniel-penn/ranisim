@@ -9,6 +9,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -651,12 +652,25 @@ public class Canvas extends JPanel
 
 	public void revealSelection() {
 		if (canvasPane == null || selection.isEmpty()) return;
-		Bounds b = selection.getBounds();
-		double zoom = getZoomFactor();
 		computeSize(true);
+		revealBounds(selection.getBounds());
+	}
+
+	public Location getPlacementOrigin() {
+		Rectangle rect = getVisibleRect();
+		Point cursor = isShowing() ? getMousePosition() : null;
+		double zoom = getZoomFactor();
+		double x = cursor == null ? rect.getCenterX() : cursor.x;
+		double y = cursor == null ? rect.getCenterY() : cursor.y;
+		return Location.create(snapXToGrid((int) (x / zoom)), snapYToGrid((int) (y / zoom)));
+	}
+
+	public void revealBounds(Bounds b) {
+		double zoom = getZoomFactor();
 		Rectangle area = new Rectangle((int) (b.getX() * zoom), (int) (b.getY() * zoom),
 				(int) Math.ceil(b.getWidth() * zoom), (int) Math.ceil(b.getHeight() * zoom));
 		area.grow(10, 10);
+		if (canvasPane != null) canvasPane.ensureViewSize(area.x + area.width, area.y + area.height);
 		scrollRectToVisible(area);
 	}
 
@@ -841,13 +855,14 @@ public class Canvas extends JPanel
 
 	@Override
 	protected void processMouseEvent(MouseEvent e) {
-		if (canvasPane != null && canvasPane.handleHorizontalButton(e)) return;
+		if (canvasPane != null && (canvasPane.handlePan(e) || canvasPane.handleHorizontalButton(e))) return;
 		repairMouseEvent(e);
 		super.processMouseEvent(e);
 	}
 
 	@Override
 	protected void processMouseMotionEvent(MouseEvent e) {
+		if (canvasPane != null && canvasPane.handlePan(e)) return;
 		repairMouseEvent(e);
 		super.processMouseMotionEvent(e);
 	}

@@ -13,17 +13,22 @@ final class FacingKey {
 	private FacingKey() { }
 
 	static UnaryOperator<Direction> forEvent(KeyEvent event) {
-		int modifiers = event.getModifiersEx();
-		if (modifiers == KeyEvent.SHIFT_DOWN_MASK && event.getKeyCode() == KeyEvent.VK_R) {
-			return Direction::getLeft;
+		if (event.getKeyCode() != KeyEvent.VK_R) return null;
+		switch (event.getModifiersEx() & ~KeyEvent.BUTTON1_DOWN_MASK) {
+		case 0: return Direction::getRight;
+		case KeyEvent.SHIFT_DOWN_MASK: return Direction::getLeft;
+		default: return null;
 		}
-		if (modifiers != 0) return null;
+	}
+
+	static Direction arrow(KeyEvent event) {
+		int mods = event.getModifiersEx() & ~KeyEvent.BUTTON1_DOWN_MASK;
+		if (mods != 0 && mods != KeyEvent.SHIFT_DOWN_MASK) return null;
 		switch (event.getKeyCode()) {
-		case KeyEvent.VK_R:     return Direction::getRight;
-		case KeyEvent.VK_UP:    return d -> Direction.NORTH;
-		case KeyEvent.VK_DOWN:  return d -> Direction.SOUTH;
-		case KeyEvent.VK_LEFT:  return d -> Direction.WEST;
-		case KeyEvent.VK_RIGHT: return d -> Direction.EAST;
+		case KeyEvent.VK_LEFT:  return Direction.WEST;
+		case KeyEvent.VK_RIGHT: return Direction.EAST;
+		case KeyEvent.VK_UP:    return Direction.NORTH;
+		case KeyEvent.VK_DOWN:  return Direction.SOUTH;
 		default: return null;
 		}
 	}

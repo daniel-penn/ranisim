@@ -136,7 +136,7 @@ public class EditTool extends Tool {
 	@Override
 	public void draw(Canvas canvas, ComponentDrawContext context) {
 		Location loc = wireLoc;
-		if (loc != NULL_LOCATION && current != wiring) {
+		if (loc != NULL_LOCATION && current != wiring && !canvas.getSelection().isKeyboardPlacement()) {
 			int x = loc.getX();
 			int y = loc.getY();
 			Graphics g = context.getGraphics();
@@ -171,7 +171,7 @@ public class EditTool extends Tool {
 
 	@Override
 	public void mousePressed(Canvas canvas, Graphics g, MouseEvent e) {
-		boolean wire = updateLocation(canvas, e);
+		boolean wire = !canvas.getSelection().isKeyboardPlacement() && updateLocation(canvas, e);
 		Location oldWireLoc = wireLoc;
 		wireLoc = NULL_LOCATION;
 		lastX = Integer.MIN_VALUE;
@@ -382,6 +382,10 @@ public class EditTool extends Tool {
 	
 	@Override
 	public void keyReleased(Canvas canvas, KeyEvent e) {
+		if (current == wiring) {
+			wiring.keyReleased(canvas, e);
+			if (e.isConsumed()) return;
+		}
 		switch (e.getKeyCode()) {
 		case KeyEvent.VK_ALT:   updateLocation(canvas, e); e.consume(); break;
 		default:

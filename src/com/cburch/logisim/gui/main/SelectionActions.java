@@ -89,6 +89,18 @@ public class SelectionActions {
 		return new Translate(sel, dx, dy, repl);
 	}
 	
+	public static void positionFloating(Selection sel, Collection<Component> next) {
+		Action action = sel.proj.getLastAction();
+		SelectionSave previous = SelectionSave.create(sel);
+		sel.positionFloating(next, action);
+		// Keep the eventual drop joined to this exact paste or duplicate.
+		if (action instanceof Paste && previous.equals(((Paste) action).after)) {
+			((Paste) action).after = SelectionSave.create(sel);
+		} else if (action instanceof Duplicate && previous.equals(((Duplicate) action).after)) {
+			((Duplicate) action).after = SelectionSave.create(sel);
+		}
+	}
+
 	// Redo must reuse the original components. Repeating a paste or move from
 	// the live selection would create new objects and invalidate later edits.
 	private abstract static class SelectionEdit extends Action {

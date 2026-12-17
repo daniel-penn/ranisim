@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$jarfile" -d "$tmp" "$root"/tests/*.java
 run=(timeout 20 java -Djava.awt.headless=true "-Djava.util.prefs.userRoot=$tmp/prefs")
-for test in EditorTest NudgeTest com.cburch.logisim.gui.generic.PinchTest HistoryTest HorizontalScrollTest WireWidthTest WireRouteTest ZoomControlTest; do
+for test in EditorTest PlacementTest NudgeTest com.cburch.logisim.gui.generic.PinchTest HistoryTest HorizontalScrollTest WireWidthTest WireRouteTest ZoomControlTest; do
     "${run[@]}" -cp "$tmp:$jarfile" "$test"
     echo "$test passed"
 done

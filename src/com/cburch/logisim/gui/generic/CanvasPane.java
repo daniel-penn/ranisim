@@ -4,6 +4,7 @@
 package com.cburch.logisim.gui.generic;
 
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -55,7 +56,7 @@ public class CanvasPane extends JScrollPane {
 				int x = (int) Math.round(viewX);
 				int y = (int) Math.round(viewY);
 				// Give the pointer room to stay anchored even beyond the last component.
-				zoomExtent = zoomAnchor == null ? null : new Dimension(x + r.width, y + r.height);
+				minimumViewSize = zoomAnchor == null ? null : new Dimension(x + r.width, y + r.height);
 				contents.recomputeSize();
 				getViewport().setViewSize(getViewport().getView().getPreferredSize());
 				doLayout();
@@ -74,7 +75,10 @@ public class CanvasPane extends JScrollPane {
 	private double horizontalRemainder;
 	private double viewX, viewY;
 	private Point zoomAnchor;
-	private Dimension zoomExtent;
+	private Dimension minimumViewSize;
+	private Point panStart;
+	private Point panOrigin;
+	private Cursor previousCursor;
 	
 	public CanvasPane(CanvasPaneContents contents) {
 		super((Component) contents);
@@ -137,6 +141,42 @@ public class CanvasPane extends JScrollPane {
 					e.getScrollType() == MouseWheelEvent.WHEEL_BLOCK_SCROLL);
 			e.consume();
 		}
+	}
+
+	// A small or empty circuit should still have room to pan and place parts.
+	public void ensureViewSize(int right, int bottom) {
+		Dimension size = getViewport().getViewSize();
+		if (right <= size.width && bottom <= size.height) return;
+		if (minimumViewSize == null) minimumViewSize = new Dimension();
+		if (right > size.width) minimumViewSize.width = right + 64;
+		if (bottom > size.height) minimumViewSize.height = bottom + 64;
+		contents.recomputeSize();
+		getViewport().setViewSize(getViewport().getView().getPreferredSize());
+		doLayout();
+	}
+
+	// Run before either editor converts mouse coordinates to circuit units.
+	public boolean handlePan(MouseEvent e) {
+		Component view = e.getComponent();
+		if (e.getID() == MouseEvent.MOUSE_PRESSED && SwingUtilities.isMiddleMouseButton(e)) {
+			panStart = e.getLocationOnScreen();
+			panOrigin = getViewport().getViewPosition();
+			previousCursor = view.getCursor();
+			view.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+		} else if (panStart != null && e.getID() == MouseEvent.MOUSE_DRAGGED) {
+			Dimension extent = getViewport().getExtentSize();
+			int x = Math.max(0, panOrigin.x + panStart.x - e.getXOnScreen());
+			int y = Math.max(0, panOrigin.y + panStart.y - e.getYOnScreen());
+			ensureViewSize(x + extent.width, y + extent.height);
+			getViewport().setViewPosition(new Point(x, y));
+		} else if (e.getID() == MouseEvent.MOUSE_RELEASED && SwingUtilities.isMiddleMouseButton(e)) {
+			if (panStart != null) view.setCursor(previousCursor);
+			panStart = null;
+		} else if (panStart == null && !SwingUtilities.isMiddleMouseButton(e)) {
+			return false;
+		}
+		e.consume();
+		return true;
 	}
 
 	// X11 wheel buttons 6/7 arrive as AWT buttons 4/5 on OpenJDK's XToolkit.
@@ -215,9 +255,9 @@ public class CanvasPane extends JScrollPane {
 			width = (int) Math.ceil(width * zoom);
 			height = (int) Math.ceil(height * zoom);
 		}
-		if (zoomExtent != null) {
-			width = Math.max(width, zoomExtent.width);
-			height = Math.max(height, zoomExtent.height);
+		if (minimumViewSize != null) {
+			width = Math.max(width, minimumViewSize.width);
+			height = Math.max(height, minimumViewSize.height);
 		}
 		Dimension minSize = getViewportSize();
 		if (minSize.width > width) width = minSize.width;

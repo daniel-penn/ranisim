@@ -2,6 +2,7 @@ import java.awt.Dimension;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import javax.swing.JComponent;
 import javax.swing.JScrollBar;
@@ -27,6 +28,7 @@ public class HorizontalScrollTest {
 			try {
 				CanvasPane pane = new CanvasPane(canvas);
 				test(pane);
+				testPan(canvas, pane);
 				testPointerZoom(canvas, pane);
 			} finally {
 				canvas.closeCanvas();
@@ -60,6 +62,28 @@ public class HorizontalScrollTest {
 		check(x.getValue() == 0 && y.getValue() == vertical, "left edge");
 		wheel(pane, shift, 1000);
 		check(x.getValue() == x.getMaximum() - x.getVisibleAmount(), "right edge");
+	}
+
+	private static void testPan(Canvas canvas, CanvasPane pane) {
+		pane.getViewport().setViewPosition(new Point(200, 150));
+		pan(canvas, MouseEvent.MOUSE_PRESSED, 270, 160, 2);
+		pan(canvas, MouseEvent.MOUSE_DRAGGED, 210, 125, 0);
+		pan(canvas, MouseEvent.MOUSE_DRAGGED, 195, 205, 0);
+		pan(canvas, MouseEvent.MOUSE_RELEASED, 195, 205, 2);
+		check(pane.getViewport().getViewPosition().equals(new Point(275, 105)), "middle drag");
+		check(canvas.getProject().getLastAction() == null, "pan leaves history alone");
+		pan(canvas, MouseEvent.MOUSE_PRESSED, 20, 20, 2);
+		pan(canvas, MouseEvent.MOUSE_DRAGGED, 520, 320, 0);
+		pan(canvas, MouseEvent.MOUSE_RELEASED, 520, 320, 2);
+		check(pane.getViewport().getViewPosition().equals(new Point()), "pan stops at origin");
+	}
+
+	private static void pan(Canvas canvas, int type, int x, int y, int button) {
+		MouseEvent e = new MouseEvent(canvas, type, System.currentTimeMillis(),
+				type == MouseEvent.MOUSE_RELEASED ? 0 : MouseEvent.BUTTON2_DOWN_MASK,
+				0, 0, x, y, 1, false, button);
+		canvas.dispatchEvent(e);
+		check(e.isConsumed(), "pan captured before active tool");
 	}
 
 	private static void testPointerZoom(Canvas canvas, CanvasPane pane) {

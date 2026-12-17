@@ -131,6 +131,29 @@ public class Selection extends SelectionBase {
 	//
 	// query methods
 	//
+	private boolean keyboardPlacement;
+
+	public boolean isKeyboardPlacement() {
+		return keyboardPlacement;
+	}
+
+	@Override
+	public void fireSelectionChanged() {
+		keyboardPlacement = false;
+		super.fireSelectionChanged();
+	}
+
+	// Moving the ghost changes the pending paste, not the circuit or its history.
+	void positionFloating(Collection<Component> next, Action action) {
+		lifted.clear();
+		lifted.addAll(next);
+		fireSelectionChanged();
+		keyboardPlacement = true;
+		if (myListener.after.containsKey(action)) {
+			myListener.after.put(action, SelectionSave.create(this));
+		}
+	}
+
 	public boolean isEmpty() {
 		return selected.isEmpty() && lifted.isEmpty();
 	}

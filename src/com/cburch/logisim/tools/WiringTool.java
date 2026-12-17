@@ -46,6 +46,8 @@ public class WiringTool extends Tool {
 	private Action lastAction = null;
 	private int direction = 0;
 	private WireRoute route;
+	// While Shift is up only the elbow beyond this snapshot follows the pointer.
+	private WireRoute fixedRoute;
 
 	public WiringTool() {
 		super.select(null);
@@ -59,7 +61,7 @@ public class WiringTool extends Tool {
 	}
 	
 	private void reset() {
-		route = null;
+		route = fixedRoute = null;
 		exists = false;
 		inCanvas = false;
 		start = Location.create(0, 0);
@@ -206,6 +208,7 @@ public class WiringTool extends Tool {
 			exists = true;
 			hasDragged = false;
 			direction = 0;
+			fixedRoute = null;
 			route = e.isShiftDown() ? new WireRoute(canvas.getCircuit(), start) : null;
 			
 			startShortening = !canvas.getCircuit().getWires(start).isEmpty();
@@ -220,10 +223,16 @@ public class WiringTool extends Tool {
 	public void mouseDragged(Canvas canvas, Graphics g, MouseEvent e) {
 		if (exists) {
 			Canvas.snapToGrid(e);
-			if (e.isShiftDown() && route == null) beginRoute(canvas);
+			if (e.isShiftDown() && (route == null || fixedRoute != null)) beginRoute(canvas);
+			if (!e.isShiftDown() && route != null && fixedRoute == null) endRoute();
 			if (route != null) {
 				Location next = Location.create(e.getX(), e.getY());
 				if (!next.equals(cur)) {
+					if (fixedRoute != null) {
+						computeMove(next.getX(), next.getY());
+						route = new WireRoute(fixedRoute);
+						appendCorner(next);
+					}
 					cur = next;
 					hasDragged = true;
 					route.moveTo(cur);
@@ -264,7 +273,7 @@ public class WiringTool extends Tool {
 	
 	void resetClick() {
 		exists = false;
-		route = null;
+		route = fixedRoute = null;
 		shortening = null;
 	}
 
@@ -273,14 +282,35 @@ public class WiringTool extends Tool {
 		reset();
 	}
 
+	private void appendCorner(Location end) {
+		if (direction == HORIZONTAL) route.moveTo(Location.create(end.getX(), start.getY()));
+		if (direction == VERTICAL) route.moveTo(Location.create(start.getX(), end.getY()));
+	}
+
 	private void beginRoute(Canvas canvas) {
-		// Shift may be pressed after a normal drag has already formed an elbow.
-		route = new WireRoute(canvas.getCircuit(), start);
-		if (direction == HORIZONTAL) route.moveTo(Location.create(cur.getX(), start.getY()));
-		if (direction == VERTICAL) route.moveTo(Location.create(start.getX(), cur.getY()));
-		route.moveTo(cur);
+		if (route == null) {
+			// Shift may be pressed after a normal drag has already formed an elbow.
+			route = new WireRoute(canvas.getCircuit(), start);
+			appendCorner(cur);
+			route.moveTo(cur);
+		}
+		fixedRoute = null;
 		shortening = null;
 		canvas.repaint();
+	}
+
+	private void endRoute() {
+		fixedRoute = route;
+		start = route.tip();
+		direction = 0;
+	}
+
+	@Override
+	public void keyReleased(Canvas canvas, KeyEvent event) {
+		if (event.getKeyCode() == KeyEvent.VK_SHIFT && route != null && fixedRoute == null) {
+			endRoute();
+			event.consume();
+		}
 	}
 
 	@Override
@@ -436,7 +466,7 @@ public class WiringTool extends Tool {
 
 	boolean handleRouteKey(Canvas canvas, KeyEvent event) {
 		if (!exists) return false;
-		if (event.getKeyCode() == KeyEvent.VK_SHIFT && route == null) {
+		if (event.getKeyCode() == KeyEvent.VK_SHIFT && (route == null || fixedRoute != null)) {
 			beginRoute(canvas);
 		} else if (route == null) {
 			return false;
@@ -444,6 +474,7 @@ public class WiringTool extends Tool {
 			resetClick();
 		} else if (event.getKeyCode() == KeyEvent.VK_BACK_SPACE) {
 			route.stepBack();
+			if (fixedRoute != null) endRoute();
 		} else {
 			return false;
 		}

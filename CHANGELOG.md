@@ -2,6 +2,14 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-17 · Placement previews, wire mode switching and panning
+
+- Release **Shift** during a wire drag to keep the route so far and return to a single movable elbow at the current tip. Press Shift again to resume tracing. This works while drawing or retracting, with one undo for the entire drag.
+- **Arrow keys** move a new component or floating paste by one square without placing it. **R** and **Shift+R** rotate the preview. Pasted groups rotate together, including their wires. After a keyboard adjustment the preview stays independent of the pointer until **Enter** or a fresh left click places it. **Escape** returns a new component to mouse placement.
+- **Shift+arrows** now move placed parts one square without rerouting unselected wires. Selected wires move with the group. Plain arrows continue to respect the keep-connected preference.
+- **Middle-button drag** pans the layout and appearance editors in both axes, even on an empty canvas. The view stops at the top and left edges. Panning does not activate tools or change undo history.
+- Updated the English help and tests for placement, movement, wire modes and panning. The file format and simulator are unchanged.
+
 ## 2026-12-17 · Keyboard movement and pointer zoom
 
 - **Arrows** move the current selection by one grid square in Edit and Select. **Shift+arrows** move five. Each step uses the same conflict checks, wire routing preference and undo history as dragging. The routing worker now exits with the editor.
