@@ -649,6 +649,17 @@ public class Canvas extends JPanel
 		// repaint will occur after propagation completes
 	}
 
+	public void revealSelection() {
+		if (canvasPane == null || selection.isEmpty()) return;
+		Bounds b = selection.getBounds();
+		double zoom = getZoomFactor();
+		computeSize(true);
+		Rectangle area = new Rectangle((int) (b.getX() * zoom), (int) (b.getY() * zoom),
+				(int) Math.ceil(b.getWidth() * zoom), (int) Math.ceil(b.getHeight() * zoom));
+		area.grow(10, 10);
+		scrollRectToVisible(area);
+	}
+
 	public void computeSize(boolean immediate) {
 		Bounds bounds = proj.getCurrentCircuit().getBounds();
 		int width = bounds.getX() + bounds.getWidth() + BOUNDS_BUFFER;

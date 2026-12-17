@@ -207,6 +207,12 @@ public class GridPainter {
 	private void updateGridImage(int size, double f) {
 		double ww = f * size * 5;
 		while (2 * ww < 150) ww *= 2;
+		// An integer-pixel tile cannot represent a fractional grid period.
+		// Repeating a rounded tile would shift distant dots off the snap grid.
+		if (Math.abs(ww - Math.rint(ww)) > 0.000001) {
+			gridImage = null;
+			return;
+		}
 		int w = (int) Math.round(ww);
 		int[] pix = new int[w * w];
 		Arrays.fill(pix, 0xFFFFFF);

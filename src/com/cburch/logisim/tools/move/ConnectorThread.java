@@ -32,6 +32,7 @@ class ConnectorThread extends Thread {
 	private MoveRequest processingRequest;
 	
 	private ConnectorThread() {
+		setDaemon(true);
 		lock = new Object();
 		overrideRequest = false;
 		nextRequest = null;

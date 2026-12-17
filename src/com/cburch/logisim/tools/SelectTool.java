@@ -341,32 +341,7 @@ public class SelectTool extends Tool {
 			computeDxDy(proj, e, g);
 			int dx = curDx;
 			int dy = curDy;
-			if (dx != 0 || dy != 0) {
-				if (!proj.getLogisimFile().contains(canvas.getCircuit())) {
-					canvas.setErrorMessage(Strings.getter("cannotModifyError"));
-				} else if (proj.getSelection().hasConflictWhenMoved(dx, dy)) {
-					canvas.setErrorMessage(Strings.getter("exclusiveError"));
-				} else {
-					boolean connect = shouldConnect(canvas, e.getModifiersEx());
-					drawConnections = false;
-					ReplacementMap repl;
-					if (connect) {
-						MoveGesture gesture = moveGesture;
-						if (gesture == null) {
-							gesture = new MoveGesture(new MoveRequestHandler(canvas),
-									canvas.getCircuit(), canvas.getSelection().getAnchoredComponents());
-						}
-						canvas.setErrorMessage(new ComputingMessage(dx, dy), COLOR_COMPUTING);
-						MoveResult result = gesture.forceRequest(dx, dy);
-						clearCanvasMessage(canvas, dx, dy);
-						repl = result.getReplacementMap();
-					} else {
-						repl = null;
-					}
-					Selection sel = proj.getSelection();
-					proj.doAction(SelectionActions.translate(sel, dx, dy, repl));
-				}
-			}
+			moveSelection(canvas, dx, dy, shouldConnect(canvas, e.getModifiersEx()));
 			moveGesture = null;
 			proj.repaintCanvas();
 		} else if (state == RECT_SELECT) {
@@ -387,9 +362,76 @@ public class SelectTool extends Tool {
 		}
 	}
 	
+	private void moveSelection(Canvas canvas, int dx, int dy, boolean connect) {
+		Project proj = canvas.getProject();
+		Selection sel = canvas.getSelection();
+		if (dx == 0 && dy == 0) return;
+		if (!proj.getLogisimFile().contains(canvas.getCircuit())) {
+			canvas.setErrorMessage(Strings.getter("cannotModifyError"));
+			return;
+		}
+		if (sel.hasConflictWhenMoved(dx, dy)) {
+			canvas.setErrorMessage(Strings.getter("exclusiveError"));
+			return;
+		}
+
+		drawConnections = false;
+		ReplacementMap repl = null;
+		if (connect) {
+			MoveGesture gesture = moveGesture;
+			if (gesture == null) {
+				gesture = new MoveGesture(new MoveRequestHandler(canvas),
+						canvas.getCircuit(), sel.getAnchoredComponents());
+			}
+			canvas.setErrorMessage(new ComputingMessage(dx, dy), COLOR_COMPUTING);
+			MoveResult result = gesture.forceRequest(dx, dy);
+			clearCanvasMessage(canvas, dx, dy);
+			if (result == null) return;
+			repl = result.getReplacementMap();
+		}
+		proj.doAction(SelectionActions.translate(sel, dx, dy, repl));
+	}
+
+	private boolean selectionKey(Canvas canvas, KeyEvent e) {
+		Selection sel = canvas.getSelection();
+		int mods = e.getModifiersEx();
+		if (state != IDLE || sel.isEmpty() || (mods != 0 && mods != KeyEvent.SHIFT_DOWN_MASK)) {
+			return false;
+		}
+		int step = e.isShiftDown() ? 50 : 10;
+		int dx = 0;
+		int dy = 0;
+		switch (e.getKeyCode()) {
+		case KeyEvent.VK_LEFT:  dx = -step; break;
+		case KeyEvent.VK_RIGHT: dx = step; break;
+		case KeyEvent.VK_UP:    dy = -step; break;
+		case KeyEvent.VK_DOWN:  dy = step; break;
+		case KeyEvent.VK_ESCAPE:
+			if (mods != 0 || !sel.getFloatingComponents().isEmpty()) return false;
+			SelectionActions.dropAll(sel);
+			return true;
+		case KeyEvent.VK_ENTER:
+			if (mods != 0 || sel.getFloatingComponents().isEmpty()) return false;
+			canvas.getProject().doAction(SelectionActions.dropAll(sel));
+			return true;
+		default:
+			return false;
+		}
+
+		Bounds b = sel.getBounds();
+		if ((dx < 0 && b.getX() + dx < 0) || (dy < 0 && b.getY() + dy < 0)) return true;
+		canvas.setErrorMessage(null);
+		// Shift changes the step size, not the user's keep-connected preference.
+		moveSelection(canvas, dx, dy, AppPreferences.MOVE_KEEP_CONNECT.getBoolean());
+		canvas.revealSelection();
+		return true;
+	}
+
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent e) {
-		if (state == MOVING && e.getKeyCode() == KeyEvent.VK_SHIFT) {
+		if (selectionKey(canvas, e)) {
+			e.consume();
+		} else if (state == MOVING && e.getKeyCode() == KeyEvent.VK_SHIFT) {
 			handleMoveDrag(canvas, curDx, curDy, e.getModifiersEx());
 		} else {
 			switch (e.getKeyCode()) {

@@ -5,6 +5,7 @@ package com.cburch.logisim.gui.generic;
 
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ComponentEvent;
@@ -21,6 +22,7 @@ import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 
 import com.cburch.logisim.util.MacCompatibility;
 
@@ -41,19 +43,27 @@ public class CanvasPane extends JScrollPane {
 		public void propertyChange(PropertyChangeEvent e) {
 			String prop = e.getPropertyName();
 			if (prop.equals(ZoomModel.ZOOM)) {
-				double oldZoom = ((Double) e.getOldValue()).doubleValue();
+				double oldZoom = (Double) e.getOldValue();
+				double newZoom = (Double) e.getNewValue();
 				Rectangle r = getViewport().getViewRect();
-				double cx = (r.x + r.width / 2) / oldZoom;
-				double cy = (r.y + r.height / 2) / oldZoom;
-
-
-				double newZoom = ((Double) e.getNewValue()).doubleValue();
+				Point anchor = zoomAnchor != null ? zoomAnchor : new Point(r.width / 2, r.height / 2);
+				// Preserve subpixel offsets between small high-resolution wheel events.
+				if (Math.round(viewX) != r.x) viewX = r.x;
+				if (Math.round(viewY) != r.y) viewY = r.y;
+				viewX = Math.max(0, (viewX + anchor.x) * newZoom / oldZoom - anchor.x);
+				viewY = Math.max(0, (viewY + anchor.y) * newZoom / oldZoom - anchor.y);
+				int x = (int) Math.round(viewX);
+				int y = (int) Math.round(viewY);
+				// Give the pointer room to stay anchored even beyond the last component.
+				zoomExtent = zoomAnchor == null ? null : new Dimension(x + r.width, y + r.height);
 				contents.recomputeSize();
-				r = getViewport().getViewRect();
-				int hv = (int) (cx * newZoom) - r.width / 2;
-				int vv = (int) (cy * newZoom) - r.height / 2;
-				getHorizontalScrollBar().setValue(hv);
-				getVerticalScrollBar().setValue(vv);
+				getViewport().setViewSize(getViewport().getView().getPreferredSize());
+				doLayout();
+				Dimension size = getViewport().getViewSize();
+				Dimension extent = getViewport().getExtentSize();
+				x = Math.max(0, Math.min(x, size.width - extent.width));
+				y = Math.max(0, Math.min(y, size.height - extent.height));
+				getViewport().setViewPosition(new Point(x, y));
 			}
 		}
 	}
@@ -62,6 +72,9 @@ public class CanvasPane extends JScrollPane {
 	private Listener listener;
 	private ZoomModel zoomModel;
 	private double horizontalRemainder;
+	private double viewX, viewY;
+	private Point zoomAnchor;
+	private Dimension zoomExtent;
 	
 	public CanvasPane(CanvasPaneContents contents) {
 		super((Component) contents);
@@ -80,7 +93,7 @@ public class CanvasPane extends JScrollPane {
 	}
 
 	private void bindHorizontalKey(int key, final int direction) {
-		// A focused tool (for example, setting a part's facing) gets first refusal.
+		// The focused tool handles selection moves and placement directions first.
 		String name = direction < 0 ? "panLeft" : "panRight";
 		InputMap keys = getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
 		keys.put(KeyStroke.getKeyStroke(key, 0), name);
@@ -92,8 +105,29 @@ public class CanvasPane extends JScrollPane {
 		});
 	}
 
+	// The anchor is in viewport pixels. Model notifications run synchronously.
+	void zoomAt(Point anchor, double factor) {
+		if (zoomModel == null || !Double.isFinite(factor) || factor <= 0) return;
+		double[] levels = zoomModel.getZoomOptions();
+		if (levels.length == 0) return;
+		zoomAnchor = anchor;
+		try {
+			zoomModel.setZoomFactor(Math.max(levels[0] / 100,
+					Math.min(levels[levels.length - 1] / 100, factor)));
+		} finally {
+			zoomAnchor = null;
+		}
+	}
+
 	@Override
 	protected void processMouseWheelEvent(MouseWheelEvent e) {
+		if (isWheelScrollingEnabled() && !e.isConsumed() && zoomModel != null
+				&& (e.isControlDown() || e.isMetaDown())) {
+			Point point = SwingUtilities.convertPoint(this, e.getPoint(), getViewport());
+			zoomAt(point, getZoomFactor() * Math.pow(1.15, -e.getPreciseWheelRotation()));
+			e.consume();
+			return;
+		}
 		if (!isWheelScrollingEnabled() || !e.isShiftDown()) {
 			super.processMouseWheelEvent(e);
 			return;
@@ -180,6 +214,10 @@ public class CanvasPane extends JScrollPane {
 		if (zoom != 1.0) {
 			width = (int) Math.ceil(width * zoom);
 			height = (int) Math.ceil(height * zoom);
+		}
+		if (zoomExtent != null) {
+			width = Math.max(width, zoomExtent.width);
+			height = Math.max(height, zoomExtent.height);
 		}
 		Dimension minSize = getViewportSize();
 		if (minSize.width > width) width = minSize.width;

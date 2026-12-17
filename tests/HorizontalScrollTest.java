@@ -1,4 +1,5 @@
 import java.awt.Dimension;
+import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseWheelEvent;
@@ -7,6 +8,11 @@ import javax.swing.JScrollBar;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
+import com.cburch.logisim.circuit.CircuitMutation;
+import com.cburch.logisim.circuit.Wire;
+import com.cburch.logisim.data.Location;
+import com.cburch.logisim.gui.generic.BasicZoomModel;
+import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.file.Loader;
 import com.cburch.logisim.file.LogisimFile;
 import com.cburch.logisim.gui.generic.CanvasPane;
@@ -19,7 +25,9 @@ public class HorizontalScrollTest {
 			Project project = new Project(LogisimFile.createNew(new Loader(null)));
 			Canvas canvas = new Canvas(project);
 			try {
-				test(new CanvasPane(canvas));
+				CanvasPane pane = new CanvasPane(canvas);
+				test(pane);
+				testPointerZoom(canvas, pane);
 			} finally {
 				canvas.closeCanvas();
 				project.getSimulator().shutDown();
@@ -52,6 +60,33 @@ public class HorizontalScrollTest {
 		check(x.getValue() == 0 && y.getValue() == vertical, "left edge");
 		wheel(pane, shift, 1000);
 		check(x.getValue() == x.getMaximum() - x.getVisibleAmount(), "right edge");
+	}
+
+	private static void testPointerZoom(Canvas canvas, CanvasPane pane) {
+		BasicZoomModel zoom = new BasicZoomModel(AppPreferences.LAYOUT_SHOW_GRID,
+				AppPreferences.LAYOUT_ZOOM, new double[] {20, 100, 400});
+		zoom.setZoomFactor(1);
+		pane.setZoomModel(zoom);
+		CircuitMutation add = new CircuitMutation(canvas.getCircuit());
+		add.add(Wire.create(Location.create(1000, 900), Location.create(1300, 900)));
+		add.execute();
+		canvas.recomputeSize();
+		pane.doLayout();
+		pane.getViewport().doLayout();
+		pane.getViewport().setViewPosition(new Point(200, 300));
+		Point cursor = SwingUtilities.convertPoint(pane, 40, 40, pane.getViewport());
+		int ctrl = KeyEvent.CTRL_DOWN_MASK;
+		for (int i = 0; i < 100; i++) wheel(pane, ctrl, -0.01);
+		check(Math.abs(zoom.getZoomFactor() - 1.15) < 0.00001, "high-resolution zoom");
+		Point view = pane.getViewport().getViewPosition();
+		check(Math.abs((view.x + cursor.x) / 1.15 - 200 - cursor.x) < 0.5
+				&& Math.abs((view.y + cursor.y) / 1.15 - 300 - cursor.y) < 0.5, "pointer anchor");
+		wheel(pane, ctrl, 1);
+		check(pane.getViewport().getViewPosition().equals(new Point(200, 300)), "zoom round trip");
+		wheel(pane, ctrl, -100);
+		check(zoom.getZoomFactor() == 4.0, "zoom maximum");
+		wheel(pane, ctrl, 100);
+		check(zoom.getZoomFactor() == 0.2, "zoom minimum");
 	}
 
 	private static void key(CanvasPane pane, int key, int modifiers) {

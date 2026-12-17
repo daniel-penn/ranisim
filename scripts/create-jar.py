@@ -4,6 +4,7 @@ import os
 import platform
 import sys
 import shutil
+import subprocess
 import time
 import copy_doc
 from logisim_script import *
@@ -259,6 +260,26 @@ for macos_file in os.listdir(macos_dir):
 		shutil.copyfile(build_path(macos_dir, macos_file), macos_dst)
 
 #
+# XInput2 delivers real touch events that Swing does not expose as wheel input.
+# Keep the Java build usable when cross-building or without development headers.
+compiler = shutil.which(javac_exec.strip('"'))
+if platform.system() == 'Linux' and compiler:
+	java_home = os.path.dirname(os.path.dirname(os.path.realpath(compiler)))
+	include = os.path.join(java_home, 'include')
+	native_dir = os.path.join(temp_dir, 'native')
+	os.mkdir(native_dir)
+	source = get_svn_dir('native/gestures.c')
+	if include_source:
+		shutil.copyfile(source, os.path.join(native_dir, 'gestures.c'))
+	try:
+		subprocess.run(['cc', '-std=c11', '-O2', '-fPIC', '-shared',
+				'-I' + include, '-I' + os.path.join(include, 'linux'), source,
+				'-L' + os.path.join(java_home, 'lib'), '-ljawt', '-lxcb-xinput', '-lxcb',
+				'-o', os.path.join(native_dir, 'gestures.so')], check=True)
+		print('included Linux XInput2 gestures')
+	except (OSError, subprocess.CalledProcessError) as error:
+		print('warning: building without native pinch support:', error, file=sys.stderr)
+
 # insert GPL, create manifest
 #
 print('creating JAR file')
@@ -269,6 +290,8 @@ shutil.copyfile(get_svn_dir('CHANGELOG.md'), build_path(temp_dir, 'CHANGELOG.md'
 os.mkdir(build_path(temp_dir, 'META-INF'))
 with open(build_path(temp_dir, 'META-INF/MANIFEST.MF'), 'w') as manifest:
 	manifest.write('Main-Class: com.cburch.logisim.Main\n')
+	if os.path.isfile(os.path.join(temp_dir, 'native', 'gestures.so')):
+		manifest.write('Enable-Native-Access: ALL-UNNAMED\n')
 # and now create the JAR
 os.chdir(temp_dir)
 files_to_include = os.listdir('.')

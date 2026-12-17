@@ -2,6 +2,15 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-17 · Keyboard movement and pointer zoom
+
+- **Arrows** move the current selection by one grid square in Edit and Select. **Shift+arrows** move five. Each step uses the same conflict checks, wire routing preference and undo history as dragging. The routing worker now exits with the editor.
+- **R** and **Shift+R** still rotate selected parts. Arrows set facing during placement and pan when no tool claims them. **Escape** clears a placed selection. **Enter** places a floating paste or duplicate.
+- **Ctrl+G** toggles the current editor’s grid. **Ctrl+Shift+0** returns to 100% zoom. Use the platform shortcut modifier on macOS.
+- **Ctrl+scroll** zooms around the pointer in layout and appearance. Fractional scroll events retain subpixel offsets, and the painted grid stays aligned with snapping at intermediate zoom levels.
+- On Linux, an optional XInput2 bridge handles two-finger touchscreen pinch around the midpoint and touchpad pinch around the cursor. The build includes the native library and its source when supported. Other systems can use pinch when the driver supplies Ctrl+wheel events.
+- Added tests for keyboard movement, shortcuts, gesture recognition and anchored zoom. Existing circuit files and simulation behavior are unchanged.
+
 ## 2026-12-17 · Project files and original artwork
 
 - The repository includes the UX backlog and numbered Logisim artwork catalog under `docs/`. Entries #130 and #131 show the original macOS app and document icons. Earlier numbers are unchanged.

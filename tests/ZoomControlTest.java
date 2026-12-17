@@ -53,6 +53,14 @@ public class ZoomControlTest {
 		press(control, KeyEvent.VK_SUBTRACT, SHORTCUT, true);
 		verifyZoom(appearance, 1.0);
 
+		press(control, KeyEvent.VK_ADD, SHORTCUT, true);
+		press(control, KeyEvent.VK_0, SHORTCUT | InputEvent.SHIFT_DOWN_MASK, true);
+		verifyZoom(appearance, 1.0);
+		boolean grid = appearance.getShowGrid();
+		press(control, KeyEvent.VK_G, SHORTCUT, true);
+		if (appearance.getShowGrid() == grid) throw new AssertionError("toggle grid");
+		verifyZoom(layout, 1.33);
+
 		JSpinner spinner = (JSpinner) control.getComponent(0);
 		for (String invalid : new String[] { "0%", "-50%", "NaN", "Infinity", "invalid" }) {
 			spinner.setValue(invalid);

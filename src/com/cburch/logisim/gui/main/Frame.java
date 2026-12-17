@@ -43,6 +43,7 @@ import com.cburch.logisim.gui.generic.BasicZoomModel;
 import com.cburch.logisim.gui.generic.CanvasPane;
 import com.cburch.logisim.gui.generic.CardPanel;
 import com.cburch.logisim.gui.generic.LFrame;
+import com.cburch.logisim.gui.generic.LinuxGestures;
 import com.cburch.logisim.gui.generic.ZoomControl;
 import com.cburch.logisim.gui.generic.ZoomModel;
 import com.cburch.logisim.gui.menu.LogisimMenuBar;
@@ -144,6 +145,7 @@ public class Frame extends LFrame implements LocaleListener {
 
 		@Override
 		public void windowOpened(WindowEvent e) {
+			LinuxGestures.install(Frame.this);
 			layoutCanvas.computeSize(true);
 		}
 	}

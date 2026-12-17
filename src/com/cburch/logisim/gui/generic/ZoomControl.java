@@ -145,7 +145,7 @@ public class ZoomControl extends JPanel {
 	private SpinnerModel spinnerModel;
 	private GridIcon grid;
 	
-	public ZoomControl(ZoomModel model) {
+	public ZoomControl(ZoomModel initialModel) {
 		super(new BorderLayout());
 		
 		spinnerModel = new SpinnerModel();
@@ -154,7 +154,7 @@ public class ZoomControl extends JPanel {
 		
 		grid = new GridIcon();
 		this.add(grid, BorderLayout.EAST);
-		setZoomModel(model);
+		setZoomModel(initialModel);
 
 		int mask = GraphicsEnvironment.isHeadless() ? InputEvent.CTRL_DOWN_MASK
 				: getToolkit().getMenuShortcutKeyMask();
@@ -166,6 +166,18 @@ public class ZoomControl extends JPanel {
 		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_ADD, mask), "zoomIn");
 		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_MINUS, mask), "zoomOut");
 		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_SUBTRACT, mask), "zoomOut");
+		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_G, mask), "toggleGrid");
+		shortcuts.put(KeyStroke.getKeyStroke(KeyEvent.VK_0, mask | InputEvent.SHIFT_DOWN_MASK), "actualSize");
+		getActionMap().put("toggleGrid", new AbstractAction() {
+			public void actionPerformed(ActionEvent e) {
+				if (model != null && ZoomControl.this.isEnabled()) model.setShowGrid(!model.getShowGrid());
+			}
+		});
+		getActionMap().put("actualSize", new AbstractAction() {
+			public void actionPerformed(ActionEvent e) {
+				if (model != null && ZoomControl.this.isEnabled()) model.setZoomFactor(1.0);
+			}
+		});
 		getActionMap().put("zoomIn", new ZoomAction(true));
 		getActionMap().put("zoomOut", new ZoomAction(false));
 	}

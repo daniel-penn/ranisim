@@ -376,7 +376,7 @@ public class EditTool extends Tool {
 			break;
 		case KeyEvent.VK_ALT:   updateLocation(canvas, e); e.consume(); break;
 		default:
-			select.keyPressed(canvas, e);
+			if (current != wiring) select.keyPressed(canvas, e);
 		}
 	}
 	

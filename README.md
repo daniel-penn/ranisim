@@ -24,6 +24,23 @@ tests/run.sh ranisim-2.7.1.jar logisim-2.7.1.jar
 - [UX backlog](docs/Ranisim-UX.md) ([HTML view](docs/Ranisim-UX.html))
 - [Logisim artwork catalog](docs/logisim-logos.html) and [contact sheet](docs/logisim-logos.png)
 
+## Keyboard and gesture controls
+
+| Input | Effect |
+| --- | --- |
+| Arrows / Shift+arrows | Move selected items in Edit or Select by one / five grid squares, respecting the keep-connected preference. |
+| R / Shift+R | Rotate clockwise / counterclockwise. Placement arrows still set facing. |
+| Escape | Clear a placed selection or cancel an active multi-bend route. |
+| Enter | Place a floating paste or duplicate. |
+| Ctrl+G | Toggle the active grid. |
+| Ctrl+Shift+0 | Reset the active editor to 100% zoom. |
+| Ctrl+scroll | Zoom around the pointer. |
+| Pinch | Zoom around two touchscreen contacts or the touchpad cursor. |
+
+Use Command for menu shortcuts on macOS. The layout and appearance editors keep independent zoom levels. Zooming out stops at the canvas origin.
+
+Native Linux pinch uses XInput2 on X11 or XWayland, with touch events from XI 2.2 or touchpad pinch events from XI 2.4. The optional bridge builds for the host architecture with a C compiler, JDK headers and libxcb development files including xinput. The JAR also accepts pinch gestures delivered as Ctrl+wheel events without the bridge. Device and compositor support varies.
+
 ## Drawing through multiple bends
 
 In the Edit tool, start on a port or wire. To start on blank canvas use Alt+Shift or select the Wiring tool. **Shift-drag** along the grid and turn wherever you want. You can also press Shift during an ordinary wire drag.
@@ -34,9 +51,9 @@ Trace back to retract a new route, or start at an existing endpoint and follow t
 
 - New projects using the bundled template start multi-input gates at two inputs. In existing circuits a missing input count still means five. Saved tool settings and custom templates keep their values.
 - Type an input count or bit width and press Enter or Tab, or choose from the dropdown. Escape cancels. Changing data width preserves input inversions.
-- Press R to turn a part clockwise or Shift+R to turn it counterclockwise before or after placement. Each selected part turns in place. Wires stay put. Use the arrow keys for absolute facing and Ctrl+Z to undo.
+- Press R to turn a part clockwise or Shift+R to turn it counterclockwise before or after placement. Each selected part turns in place. Wires stay put. Use the arrow keys for absolute facing during placement and Ctrl+Z to undo.
 - Zoom in with Ctrl+= or Ctrl+plus and out with Ctrl+minus. Keypad plus and minus work too. On macOS use the platform menu modifier. The layout and appearance editors keep separate zoom levels.
 - Poke a wire or select it to read its connected width. An unresolved or conflicting connection shows “Unknown width”. The inspector leaves mixed widths blank.
 - Ctrl+0 selects the tenth tool. Delete and Backspace share the project tree’s removal action.
 - Redo undone edits with Ctrl+Y (Cmd+Y on macOS).
-- Pan horizontally with Shift+mouse wheel, horizontal tilt wheel, or Left/Right arrow keys when the active tool is not changing a part’s facing.
+- Pan horizontally with Shift+mouse wheel, horizontal tilt wheel, or Left/Right arrow keys when the active tool leaves them free.
