@@ -276,6 +276,9 @@ public class WiringTool extends Tool {
 		exists = false;
 		route = fixedRoute = null;
 		shortening = null;
+		startShortening = false;
+		hasDragged = false;
+		direction = 0;
 	}
 
 	@Override
@@ -456,7 +459,9 @@ public class WiringTool extends Tool {
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent event) {
 		if (handleRouteKey(canvas, event)) return;
-		if (Shortcuts.matches("backspace", event)) {
+		if (Shortcuts.matches("cancel", event)) {
+			if (canvas.returnToEditTool()) event.consume();
+		} else if (Shortcuts.matches("backspace", event)) {
 			if (lastAction != null && canvas.getProject().getLastAction() == lastAction) {
 				canvas.getProject().undoAction();
 				lastAction = null;
@@ -468,10 +473,10 @@ public class WiringTool extends Tool {
 		if (!exists) return false;
 		if (Shortcuts.modifierKey("traceWire", event) && (route == null || fixedRoute != null)) {
 			beginRoute(canvas);
+		} else if (Shortcuts.matchesIgnoring("cancel", event, "traceWire", "invertTool")) {
+			resetClick();
 		} else if (route == null) {
 			return false;
-		} else if (Shortcuts.matchesDuringRoute("cancel", event)) {
-			resetClick();
 		} else if (Shortcuts.matchesDuringRoute("backspace", event)) {
 			route.stepBack();
 			if (fixedRoute != null) endRoute();

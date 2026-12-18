@@ -25,6 +25,10 @@ public class ClipboardActions extends Action {
 		return new ClipboardActions(false, canvas);
 	}
 	
+	public static void copyToClipboard(AppearanceCanvas canvas) {
+		Clipboard.set(new ClipboardActions(false, canvas).newClipboard);
+	}
+
 	private boolean remove;
 	private AppearanceCanvas canvas;
 	private CanvasModel canvasModel;

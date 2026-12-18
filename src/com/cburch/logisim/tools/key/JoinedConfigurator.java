@@ -3,6 +3,8 @@
 
 package com.cburch.logisim.tools.key;
 
+import com.cburch.logisim.data.AttributeSet;
+
 public class JoinedConfigurator implements KeyConfigurator, Cloneable {
 	public static JoinedConfigurator create(KeyConfigurator a, KeyConfigurator b) {
 		return new JoinedConfigurator(new KeyConfigurator[] { a, b });
@@ -35,15 +37,56 @@ public class JoinedConfigurator implements KeyConfigurator, Cloneable {
 		return ret;
 	}
 	
+	@Override
+	public boolean isPending() {
+		for (KeyConfigurator h : handlers) {
+			if (h.isPending()) return true;
+		}
+		return false;
+	}
+
+	@Override
+	public String getPendingDisplay(AttributeSet attrs) {
+		for (KeyConfigurator h : handlers) {
+			if (h.isPending()) return h.getPendingDisplay(attrs);
+		}
+		return null;
+	}
+
+	@Override
+	public boolean isPendingValid(AttributeSet attrs) {
+		for (KeyConfigurator h : handlers) {
+			if (h.isPending() && !h.isPendingValid(attrs)) return false;
+		}
+		return true;
+	}
+
+	@Override
+	public void cancelPending() {
+		for (KeyConfigurator h : handlers) {
+			h.cancelPending();
+		}
+	}
+
 	public KeyConfigurationResult keyEventReceived(KeyConfigurationEvent event) {
 		KeyConfigurator[] hs = handlers;
 		if (event.isConsumed()) {
 			return null;
 		}
 		for (int i = 0; i < hs.length; i++) {
-			KeyConfigurationResult result = hs[i].keyEventReceived(event);
-			if (result != null || event.isConsumed()) {
-				return result;
+			if (hs[i].isPending()) {
+				KeyConfigurationResult result = hs[i].keyEventReceived(event);
+				if (result != null || event.isConsumed()) {
+					return result;
+				}
+			}
+		}
+		for (int i = 0; i < hs.length; i++) {
+			if (!hs[i].isPending()) {
+				KeyConfigurationResult result = hs[i].keyEventReceived(event);
+				if (result != null || event.isConsumed()) {
+					return result;
+				}
 			}
 		}
 		return null;

@@ -106,7 +106,8 @@ public class Canvas extends JPanel
 				mouseDragged(e);
 				return;
 			}
-			
+			lastMouse = e.getPoint();
+
 			Tool tool = getToolFor(e);
 			if (tool != null) {
 				tool.mouseMoved(Canvas.this, getGraphics(), e);
@@ -114,12 +115,14 @@ public class Canvas extends JPanel
 		}
 
 		public void mouseDragged(MouseEvent e) {
+			lastMouse = e.getPoint();
 			if (drag_tool != null) {
 				drag_tool.mouseDragged(Canvas.this, getGraphics(), e);
 			}
 		}
 
 		public void mouseEntered(MouseEvent e) {
+			lastMouse = e.getPoint();
 			if (drag_tool != null) {
 				drag_tool.mouseEntered(Canvas.this, getGraphics(), e);
 			} else {
@@ -131,6 +134,7 @@ public class Canvas extends JPanel
 		}
 
 		public void mouseExited(MouseEvent e) {
+			lastMouse = null;
 			if (drag_tool != null) {
 				drag_tool.mouseExited(Canvas.this, getGraphics(), e);
 			} else {
@@ -193,7 +197,16 @@ public class Canvas extends JPanel
 					e.consume();
 				}
 			}
+			if (!e.isConsumed() && drag_tool != null && drag_tool != tool && !editing) {
+				drag_tool.keyPressed(Canvas.this, e);
+			}
 			if (!e.isConsumed() && tool != null) tool.keyPressed(Canvas.this, e);
+			if (!e.isConsumed() && !editing && Shortcuts.matches("cancel", e)
+					&& tool != null && !(tool instanceof EditTool)) {
+				if (returnToEditTool()) {
+					e.consume();
+				}
+			}
 			// A bound digit must not also change a component's attributes.
 			suppressTyped = !editing && (e.isConsumed() || (binding != null && !binding.isTool()));
 			if (editing && !e.isControlDown() && !e.isMetaDown() && !e.isAltDown()) e.consume();
@@ -545,6 +558,7 @@ public class Canvas extends JPanel
 	private boolean paintDirty = false; // only for within paintComponent
 	private boolean inPaint = false; // only for within paintComponent
 	private Object repaintLock = new Object(); // for waitForRepaintDone
+	private Point lastMouse = null;
 
 	public Canvas(Project proj) {
 		this.proj = proj;
@@ -679,12 +693,40 @@ public class Canvas extends JPanel
 	}
 
 	public Location getPlacementOrigin() {
-		Rectangle rect = getVisibleRect();
-		Point cursor = isShowing() ? getMousePosition() : null;
 		double zoom = getZoomFactor();
-		double x = cursor == null ? rect.getCenterX() : cursor.x;
-		double y = cursor == null ? rect.getCenterY() : cursor.y;
-		return Location.create(snapXToGrid((int) (x / zoom)), snapYToGrid((int) (y / zoom)));
+		Point cursor = isShowing() ? getMousePosition() : null;
+		if (cursor != null) {
+			return Location.create(snapXToGrid((int) (cursor.x / zoom)),
+					snapYToGrid((int) (cursor.y / zoom)));
+		}
+		if (lastMouse != null) {
+			return Location.create(snapXToGrid(lastMouse.x), snapYToGrid(lastMouse.y));
+		}
+		Rectangle rect = getVisibleRect();
+		return Location.create(snapXToGrid((int) (rect.getCenterX() / zoom)),
+				snapYToGrid((int) (rect.getCenterY() / zoom)));
+	}
+
+	public boolean returnToEditTool() {
+		Tool edit = null;
+		Library base = proj.getLogisimFile().getLibrary("Base");
+		if (base != null) {
+			edit = base.getTool("Edit Tool");
+		}
+		if (edit == null) {
+			for (Library lib : proj.getLogisimFile().getLibraries()) {
+				Tool candidate = lib.getTool("Edit Tool");
+				if (candidate instanceof EditTool) {
+					edit = candidate;
+					break;
+				}
+			}
+		}
+		if (edit != null && proj.getTool() != edit) {
+			proj.setTool(edit);
+			return true;
+		}
+		return false;
 	}
 
 	public void revealBounds(Bounds b) {

@@ -7,6 +7,7 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -44,7 +45,10 @@ public class Selection extends SelectionBase {
 		public void projectChanged(ProjectEvent event) {
 			int type = event.getAction();
 			if (type == ProjectEvent.ACTION_START) {
-				before.put((Action) event.getData(), SelectionSave.create(Selection.this));
+				Action act = (Action) event.getData();
+				if (!(act instanceof SelectionActions.CommitFloating)) {
+					before.put(act, SelectionSave.create(Selection.this));
+				}
 			} else if (type == ProjectEvent.ACTION_COMPLETE || type == ProjectEvent.ACTION_MERGE) {
 				Action act = (Action) event.getData();
 				if (act == null) return;
@@ -132,26 +136,91 @@ public class Selection extends SelectionBase {
 	// query methods
 	//
 	private boolean keyboardPlacement;
+	private boolean pointerFollowing;
+	private boolean previewOnly;
 
 	public boolean isKeyboardPlacement() {
 		return keyboardPlacement;
 	}
 
+	public boolean isPointerFollowing() {
+		return pointerFollowing;
+	}
+
+	public boolean isPreviewOnly() {
+		return previewOnly;
+	}
+
+	public boolean isFloatingPlacement() {
+		return keyboardPlacement || pointerFollowing;
+	}
+
 	@Override
 	public void fireSelectionChanged() {
 		keyboardPlacement = false;
+		pointerFollowing = false;
+		previewOnly = false;
 		super.fireSelectionChanged();
 	}
 
+	void startFloatingPreview(Collection<Component> comps) {
+		selected.clear();
+		lifted.clear();
+		lifted.addAll(comps);
+		fireSelectionChanged();
+		pointerFollowing = true;
+		previewOnly = true;
+	}
+
+	public void moveFloatingTo(Location target) {
+		if (lifted.isEmpty()) return;
+		Bounds bds = computeBounds(lifted);
+		int cx = bds.getX() + bds.getWidth() / 2;
+		int cy = bds.getY() + bds.getHeight() / 2;
+		int dx = snapDeltaToGrid(target.getX() - cx);
+		int dy = snapDeltaToGrid(target.getY() - cy);
+		if (bds.getX() + dx < 0) {
+			dx += ((-bds.getX() - dx + 9) / 10) * 10;
+		}
+		if (bds.getY() + dy < 0) {
+			dy += ((-bds.getY() - dy + 9) / 10) * 10;
+		}
+		if (dx == 0 && dy == 0) return;
+		HashMap<Component, Component> moved = copyComponents(lifted, dx, dy);
+		boolean wasPointer = pointerFollowing;
+		boolean wasPreview = previewOnly;
+		lifted.clear();
+		lifted.addAll(moved.values());
+		super.fireSelectionChanged();
+		pointerFollowing = wasPointer;
+		previewOnly = wasPreview;
+	}
+
 	// Moving the ghost changes the pending paste, not the circuit or its history.
-	void positionFloating(Collection<Component> next, Action action) {
+	void positionFloating(Collection<Component> next, Action action, boolean detach) {
+		boolean wasPreview = previewOnly;
+		boolean wasKeyboard = keyboardPlacement;
+		boolean wasPointer = pointerFollowing;
 		lifted.clear();
 		lifted.addAll(next);
 		fireSelectionChanged();
-		keyboardPlacement = true;
-		if (myListener.after.containsKey(action)) {
+		if (detach) {
+			keyboardPlacement = true;
+			pointerFollowing = false;
+		} else {
+			keyboardPlacement = wasKeyboard;
+			pointerFollowing = wasPointer;
+		}
+		previewOnly = wasPreview;
+		if (action != null && myListener.after.containsKey(action)) {
 			myListener.after.put(action, SelectionSave.create(this));
 		}
+	}
+
+	public void discardFloating() {
+		if (lifted.isEmpty()) return;
+		lifted.clear();
+		fireSelectionChanged();
 	}
 
 	public boolean isEmpty() {
@@ -224,13 +293,15 @@ public class Selection extends SelectionBase {
 	public void draw(ComponentDrawContext context, Set<Component> hidden) {
 		Graphics g = context.getGraphics();
 
+		Color floatingColor = (hasFloatingConflict() || hasFloatingNegativeBounds())
+				? new Color(220, 64, 64) : Color.GRAY;
 		for (Component c : lifted) {
 			if (!hidden.contains(c)) {
 				Location loc = c.getLocation();
 	
 				Graphics g_new = g.create();
 				context.setGraphics(g_new);
-				c.getFactory().drawGhost(context, Color.GRAY,
+				c.getFactory().drawGhost(context, floatingColor,
 						loc.getX(), loc.getY(), c.getAttributeSet());
 				g_new.dispose();
 			}

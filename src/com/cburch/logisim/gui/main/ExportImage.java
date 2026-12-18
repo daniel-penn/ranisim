@@ -11,6 +11,7 @@ import com.cburch.logisim.file.Loader;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.util.GifEncoder;
 import com.cburch.logisim.util.StringGetter;
+import com.cburch.logisim.util.StringUtil;
 
 import java.awt.Color;
 import java.awt.Dimension;
@@ -21,7 +22,11 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import javax.imageio.ImageIO;
 import javax.swing.Box;
@@ -37,13 +42,14 @@ import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
+import javax.swing.JTextArea;
 import javax.swing.ProgressMonitor;
 import javax.swing.SwingConstants;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import javax.swing.filechooser.FileFilter;
 
-class ExportImage {
+public class ExportImage {
 	private static final int SLIDER_DIVISIONS = 6;
 
 	private static final int FORMAT_GIF = 0;
@@ -52,7 +58,86 @@ class ExportImage {
 	
 	private static final int BORDER_SIZE = 5;
 
+	public enum OverwritePolicy { REPLACE_ALL, SKIP_EXISTING, CANCEL }
+
 	private ExportImage() { }
+
+	public static File resolveSingleFile(File dest, String[] extensions) {
+		if (dest == null || extensions == null || extensions.length == 0) return dest;
+		String name = dest.getName().toLowerCase(Locale.ROOT);
+		for (String ext : extensions) {
+			String suffix = ext.startsWith(".") ? ext.toLowerCase(Locale.ROOT)
+					: "." + ext.toLowerCase(Locale.ROOT);
+			if (name.endsWith(suffix)) {
+				return dest;
+			}
+		}
+		String primary = extensions[0].startsWith(".") ? extensions[0] : "." + extensions[0];
+		return new File(dest.getParentFile(), dest.getName() + primary);
+	}
+
+	public static Map<Circuit, File> resolveTargets(List<Circuit> circuits, File dest, String[] extensions) {
+		Map<Circuit, File> targets = new LinkedHashMap<>();
+		if (circuits == null || dest == null) return targets;
+		String primary = (extensions != null && extensions.length > 0)
+				? (extensions[0].startsWith(".") ? extensions[0] : "." + extensions[0]) : "";
+		if (circuits.size() > 1 || dest.isDirectory()) {
+			for (Circuit circ : circuits) {
+				targets.put(circ, new File(dest, circ.getName() + primary));
+			}
+		} else if (circuits.size() == 1) {
+			targets.put(circuits.get(0), resolveSingleFile(dest, extensions));
+		}
+		return targets;
+	}
+
+	public static List<File> findExistingTargets(Map<Circuit, File> targets) {
+		List<File> existing = new ArrayList<>();
+		for (File file : targets.values()) {
+			if (file != null && file.exists()) {
+				existing.add(file);
+			}
+		}
+		return existing;
+	}
+
+	public static Map<Circuit, File> filterTargetsForPolicy(Map<Circuit, File> targets, OverwritePolicy policy) {
+		if (policy == null || policy == OverwritePolicy.CANCEL) return null;
+		if (policy == OverwritePolicy.REPLACE_ALL) {
+			return new LinkedHashMap<>(targets);
+		}
+		Map<Circuit, File> filtered = new LinkedHashMap<>();
+		for (Map.Entry<Circuit, File> entry : targets.entrySet()) {
+			if (!entry.getValue().exists()) {
+				filtered.put(entry.getKey(), entry.getValue());
+			}
+		}
+		return filtered;
+	}
+
+	private static OverwritePolicy promptBatchCollisions(Frame frame, List<File> collisions) {
+		StringBuilder body = new StringBuilder();
+		body.append(Strings.get("exportBatchOverwriteMessage")).append('\n');
+		for (File f : collisions) {
+			body.append("  ").append(f.getName()).append(" (").append(f.getAbsolutePath()).append(")\n");
+		}
+		JTextArea area = new JTextArea(Math.min(10, collisions.size() + 2), 52);
+		area.setEditable(false);
+		area.setText(body.toString());
+		area.setCaretPosition(0);
+		Object[] opts = {
+				Strings.get("exportBatchReplaceAll"),
+				Strings.get("exportBatchSkipExisting"),
+				Strings.get("exportBatchCancel")
+			};
+		int choice = JOptionPane.showOptionDialog(frame, new JScrollPane(area),
+				Strings.get("confirmOverwriteTitle"),
+				JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null,
+				opts, opts[2]);
+		if (choice == 0) return OverwritePolicy.REPLACE_ALL;
+		if (choice == 1) return OverwritePolicy.SKIP_EXISTING;
+		return OverwritePolicy.CANCEL;
+	}
 
 	static void doExport(Project proj) {
 		// First display circuit/parameter selection dialog
@@ -112,24 +197,38 @@ class ExportImage {
 		// Determine whether destination is valid
 		File dest = chooser.getSelectedFile();
 		chooser.setCurrentDirectory(dest.isDirectory() ? dest : dest.getParentFile());
-		if (dest.exists()) {
-			if (!dest.isDirectory()) {
+		boolean batchMode = circuits.size() > 1 || dest.isDirectory();
+		if (batchMode && dest.exists() && !dest.isDirectory()) {
+			JOptionPane.showMessageDialog(proj.getFrame(),
+					Strings.get("exportNewDirectoryErrorMessage"),
+					Strings.get("exportNewDirectoryErrorTitle"),
+					JOptionPane.ERROR_MESSAGE);
+			return;
+		}
+		Map<Circuit, File> targets = resolveTargets(circuits, dest, filter.extensions);
+		if (!batchMode) {
+			File target = targets.values().iterator().next();
+			if (target.exists()) {
 				int confirm = JOptionPane.showConfirmDialog(proj.getFrame(),
-					Strings.get("confirmOverwriteMessage"),
+					StringUtil.format(Strings.get("confirmOverwriteFileMessage"),
+						target.getName(), target.getAbsolutePath()),
 					Strings.get("confirmOverwriteTitle"),
 					JOptionPane.YES_NO_OPTION);
 				if (confirm != JOptionPane.YES_OPTION) return;
 			}
 		} else {
-			if (circuits.size() > 1) {
-				boolean created = dest.mkdir();
-				if (!created) {
-					JOptionPane.showMessageDialog(proj.getFrame(),
-							Strings.get("exportNewDirectoryErrorMessage"),
-							Strings.get("exportNewDirectoryErrorTitle"),
-							JOptionPane.YES_NO_OPTION);
-					return;
-				}
+			List<File> collisions = findExistingTargets(targets);
+			if (!collisions.isEmpty()) {
+				OverwritePolicy policy = promptBatchCollisions(frame, collisions);
+				targets = filterTargetsForPolicy(targets, policy);
+				if (targets == null || targets.isEmpty()) return;
+			}
+			if (!dest.exists() && !dest.mkdirs()) {
+				JOptionPane.showMessageDialog(proj.getFrame(),
+						Strings.get("exportNewDirectoryErrorMessage"),
+						Strings.get("exportNewDirectoryErrorTitle"),
+						JOptionPane.ERROR_MESSAGE);
+				return;
 			}
 		}
 
@@ -137,7 +236,7 @@ class ExportImage {
 		ProgressMonitor monitor = new ProgressMonitor(frame,
 				Strings.get("exportImageProgress"),
 				null,
-				0, 10000);
+				0, Math.max(1, targets.size()));
 		monitor.setMillisToDecideToPopup(100);
 		monitor.setMillisToPopup(200);
 		monitor.setProgress(0);
@@ -145,8 +244,8 @@ class ExportImage {
 		// And start a thread to actually perform the operation
 		// (This is run in a thread so that Swing will update the
 		// monitor.)
-		new ExportThread(frame, frame.getCanvas(), dest, filter,
-				circuits, scale, printerView, monitor).start();
+		new ExportThread(frame, frame.getCanvas(), filter,
+				targets, scale, printerView, monitor).start();
 
 	}
 
@@ -277,21 +376,19 @@ class ExportImage {
 	private static class ExportThread extends Thread {
 		Frame frame;
 		Canvas canvas;
-		File dest;
 		ImageFileFilter filter;
-		List<Circuit> circuits;
+		Map<Circuit, File> targets;
 		double scale;
 		boolean printerView;
 		ProgressMonitor monitor;
 
-		ExportThread(Frame frame, Canvas canvas, File dest, ImageFileFilter f,
-				List<Circuit> circuits, double scale, boolean printerView,
+		ExportThread(Frame frame, Canvas canvas, ImageFileFilter f,
+				Map<Circuit, File> targets, double scale, boolean printerView,
 				ProgressMonitor monitor) {
 			this.frame = frame;
 			this.canvas = canvas;
-			this.dest = dest;
 			this.filter = f;
-			this.circuits = circuits;
+			this.targets = targets;
 			this.scale = scale;
 			this.printerView = printerView;
 			this.monitor = monitor;
@@ -299,12 +396,20 @@ class ExportImage {
 
 		@Override
 		public void run() {
-			for (Circuit circ : circuits) {
-				export(circ);
+			int done = 0;
+			try {
+				for (Map.Entry<Circuit, File> entry : targets.entrySet()) {
+					if (monitor.isCanceled()) break;
+					monitor.setNote(entry.getValue().getName());
+					export(entry.getKey(), entry.getValue());
+					monitor.setProgress(++done);
+				}
+			} finally {
+				monitor.close();
 			}
 		}
 		
-		private void export(Circuit circuit) {
+		private void export(Circuit circuit, File where) {
 			Bounds bds = circuit.getBounds(canvas.getGraphics())
 				.expand(BORDER_SIZE);
 			int width = (int) Math.round(bds.getWidth() * scale);
@@ -313,46 +418,40 @@ class ExportImage {
 					BufferedImage.TYPE_INT_RGB);
 			Graphics base = img.getGraphics();
 			Graphics g = base.create();
-			g.setColor(Color.white);
-			g.fillRect(0, 0, width, height);
-			g.setColor(Color.black);
-			if (g instanceof Graphics2D) {
-				((Graphics2D) g).scale(scale, scale);
-				((Graphics2D) g).translate(-bds.getX(), -bds.getY());
-			} else {
-				JOptionPane.showMessageDialog(frame,
-						Strings.get("couldNotCreateImage"));
-				monitor.close();
-			}
-
-			CircuitState circuitState = canvas.getProject().getCircuitState(circuit);
-			ComponentDrawContext context = new ComponentDrawContext(canvas,
-					circuit, circuitState, base, g, printerView);
-			circuit.draw(context, null);
-
-			File where;
-			if (dest.isDirectory()) {
-				where = new File(dest, circuit.getName() + filter.extensions[0]);
-			} else if (filter.accept(dest)) {
-				where = dest;
-			} else {
-				String newName = dest.getName() + filter.extensions[0];
-				where = new File(dest.getParentFile(), newName);
-			}
 			try {
-				switch (filter.type) {
-				case FORMAT_GIF: GifEncoder.toFile(img, where, monitor); break;
-				case FORMAT_PNG: ImageIO.write(img, "PNG", where); break;
-				case FORMAT_JPG: ImageIO.write(img, "JPEG", where); break;
+				g.setColor(Color.white);
+				g.fillRect(0, 0, width, height);
+				g.setColor(Color.black);
+				if (g instanceof Graphics2D) {
+					((Graphics2D) g).scale(scale, scale);
+					((Graphics2D) g).translate(-bds.getX(), -bds.getY());
+				} else {
+					JOptionPane.showMessageDialog(frame,
+							Strings.get("couldNotCreateImage"));
+					return;
 				}
-			} catch (Exception e) {
-				JOptionPane.showMessageDialog(frame,
-						Strings.get("couldNotCreateFile"));
-				monitor.close();
-				return;
+
+				CircuitState circuitState = canvas.getProject().getCircuitState(circuit);
+				ComponentDrawContext context = new ComponentDrawContext(canvas,
+						circuit, circuitState, base, g, printerView);
+				circuit.draw(context, null);
+
+				try {
+					switch (filter.type) {
+					case FORMAT_GIF: GifEncoder.toFile(img, where, monitor); break;
+					case FORMAT_PNG: ImageIO.write(img, "PNG", where); break;
+					case FORMAT_JPG: ImageIO.write(img, "JPEG", where); break;
+					}
+				} catch (Exception e) {
+					String detail = e.getMessage();
+					String msg = where.getAbsolutePath()
+							+ (detail == null || detail.isEmpty() ? "" : (": " + detail));
+					JOptionPane.showMessageDialog(frame,
+							StringUtil.format(Strings.get("couldNotCreateFileDetail"), msg));
+				}
+			} finally {
+				g.dispose();
 			}
-			g.dispose();
-			monitor.close();
 		}
 	}
 }

@@ -3,9 +3,12 @@
 
 package com.cburch.logisim.tools.key;
 
+import java.awt.event.KeyEvent;
 import java.util.HashMap;
 
 import com.cburch.logisim.data.Attribute;
+import com.cburch.logisim.data.AttributeSet;
+import com.cburch.logisim.prefs.Shortcuts;
 
 public class ParallelConfigurator implements KeyConfigurator, Cloneable {
 	public static ParallelConfigurator create(KeyConfigurator a, KeyConfigurator b) {
@@ -39,10 +42,57 @@ public class ParallelConfigurator implements KeyConfigurator, Cloneable {
 		return ret;
 	}
 	
+	@Override
+	public boolean isPending() {
+		for (KeyConfigurator h : handlers) {
+			if (h.isPending()) return true;
+		}
+		return false;
+	}
+
+	@Override
+	public String getPendingDisplay(AttributeSet attrs) {
+		StringBuilder ret = new StringBuilder();
+		for (KeyConfigurator h : handlers) {
+			if (h.isPending()) {
+				String s = h.getPendingDisplay(attrs);
+				if (s != null && !s.isEmpty()) {
+					if (ret.length() > 0) ret.append(" | ");
+					ret.append(s);
+				}
+			}
+		}
+		return ret.length() == 0 ? null : ret.toString();
+	}
+
+	@Override
+	public boolean isPendingValid(AttributeSet attrs) {
+		for (KeyConfigurator h : handlers) {
+			if (h.isPending() && !h.isPendingValid(attrs)) return false;
+		}
+		return true;
+	}
+
+	@Override
+	public void cancelPending() {
+		for (KeyConfigurator h : handlers) {
+			h.cancelPending();
+		}
+	}
+
 	public KeyConfigurationResult keyEventReceived(KeyConfigurationEvent event) {
 		KeyConfigurator[] hs = handlers;
 		if (event.isConsumed()) {
 			return null;
+		}
+		if (event.getType() == KeyConfigurationEvent.KEY_PRESSED && isPending()) {
+			KeyEvent ke = event.getKeyEvent();
+			if ((Shortcuts.matchesIgnoring("confirm", ke, "invertTool", "traceWire")
+					|| ke.getKeyCode() == KeyEvent.VK_ENTER)
+					&& !isPendingValid(event.getAttributeSet())) {
+				event.consume();
+				return null;
+			}
 		}
 		KeyConfigurationResult first = null;
 		HashMap<Attribute<?>,Object> map = null;

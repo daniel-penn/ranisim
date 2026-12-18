@@ -7,6 +7,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Container;
 import java.awt.Dimension;
+import java.awt.Graphics;
 import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
@@ -47,6 +48,7 @@ import com.cburch.logisim.gui.generic.LinuxGestures;
 import com.cburch.logisim.gui.generic.ZoomControl;
 import com.cburch.logisim.gui.generic.ZoomModel;
 import com.cburch.logisim.gui.menu.LogisimMenuBar;
+import com.cburch.logisim.gui.opts.OptionsFrame;
 import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.proj.ProjectActions;
@@ -68,6 +70,8 @@ public class Frame extends LFrame implements LocaleListener {
 	public static final String EDIT_APPEARANCE = "appearance";
 	public static final String VIEW_TOOLBOX = "toolbox";
 	public static final String VIEW_SIMULATION = "simulation";
+
+	public static enum CloseChoice { SAVE, DISCARD, CANCEL }
 
 	private static final double[] ZOOM_OPTIONS = { 20, 50, 75, 100, 133, 150, 200, 250, 300, 400 };
 	
@@ -138,8 +142,7 @@ public class Frame extends LFrame implements LocaleListener {
 		@Override
 		public void windowClosing(WindowEvent e) {
 			if (confirmClose(Strings.get("confirmCloseTitle"))) {
-				layoutCanvas.closeCanvas();
-				Frame.this.dispose();
+				closeWindow();
 			}
 		}
 
@@ -459,33 +462,41 @@ public class Frame extends LFrame implements LocaleListener {
 		AppPreferences.DIALOG_DIRECTORY.set(JFileChoosers.getCurrentDirectory());
 	}
 	
-	public boolean confirmClose() {
-		return confirmClose(Strings.get("confirmCloseTitle"));
-	}
-	
-	// returns true if user is OK with proceeding
-	public boolean confirmClose(String title) {
+	public CloseChoice askCloseAction(String title) {
+		if (!proj.isFileDirty()) return CloseChoice.DISCARD;
 		String message = StringUtil.format(Strings.get("confirmDiscardMessage"),
 				proj.getLogisimFile().getName());
-		
-		if (!proj.isFileDirty()) return true;
 		toFront();
 		String[] options = { Strings.get("saveOption"), Strings.get("discardOption"), Strings.get("cancelOption") };
 		int result = JOptionPane.showOptionDialog(this,
 				message, title, 0, JOptionPane.QUESTION_MESSAGE, null,
 				options, options[0]);
-		boolean ret;
-		if (result == 0) {
-			ret = ProjectActions.doSave(proj);
-		} else if (result == 1) {
-			ret = true;
+		if (result == 0) return CloseChoice.SAVE;
+		if (result == 1) return CloseChoice.DISCARD;
+		return CloseChoice.CANCEL;
+	}
+
+	public void closeWindow() {
+		layoutCanvas.closeCanvas();
+		OptionsFrame opt = proj.getOptionsFrame(false);
+		if (opt != null) opt.dispose();
+		dispose();
+	}
+
+	public boolean confirmClose() {
+		return confirmClose(Strings.get("confirmCloseTitle"));
+	}
+
+	// returns true if user is OK with proceeding
+	public boolean confirmClose(String title) {
+		CloseChoice choice = askCloseAction(title);
+		if (choice == CloseChoice.SAVE) {
+			return ProjectActions.doSave(proj);
+		} else if (choice == CloseChoice.DISCARD) {
+			return true;
 		} else {
-			ret = false;
+			return false;
 		}
-		if (ret) {
-			dispose();
-		}
-		return ret;
 	}
 	
 	private static Point getInitialLocation() {

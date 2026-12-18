@@ -26,7 +26,9 @@ import com.cburch.logisim.gui.main.Selection;
 import com.cburch.logisim.gui.main.SelectionActions;
 import com.cburch.logisim.gui.opts.OptionsFrame;
 import com.cburch.logisim.tools.AddTool;
+import com.cburch.logisim.tools.EditTool;
 import com.cburch.logisim.tools.Library;
+import com.cburch.logisim.tools.SelectTool;
 import com.cburch.logisim.tools.Tool;
 import com.cburch.logisim.util.EventSourceWeakSupport;
 import com.cburch.logisim.util.JFileChoosers;
@@ -304,9 +306,13 @@ public class Project {
 				if (tool != null) tool.deselect(canvas);
 				Selection selection = canvas.getSelection();
 				if (selection != null) {
-					Action act = SelectionActions.dropAll(selection);
-					if (act != null) {
-						doAction(act);
+					if (selection.isPreviewOnly()) {
+						selection.discardFloating();
+					} else {
+						Action act = SelectionActions.dropAll(selection);
+						if (act != null) {
+							doAction(act);
+						}
 					}
 				}
 				if (tool != null) tool.select(canvas);
@@ -340,28 +346,36 @@ public class Project {
 	public void setTool(Tool value) {
 		if (tool == value) return;
 		Tool old = tool;
-		Canvas canvas = frame.getCanvas();
-		if (old != null) old.deselect(canvas);
-		Selection selection = canvas.getSelection();
-		if (selection != null && !selection.isEmpty()) {
-			Circuit circuit = canvas.getCircuit();
-			CircuitMutation xn = new CircuitMutation(circuit);
-			if (value == null) {
-				Action act = SelectionActions.dropAll(selection);
-				if (act != null) {
-					doAction(act);
-				}
-			} else if (!getOptions().getMouseMappings().containsSelectTool()) {
-				Action act = SelectionActions.dropAll(selection);
-				if (act != null) {
-					doAction(act);
+		Canvas canvas = frame == null ? null : frame.getCanvas();
+		if (canvas != null) {
+			if (old != null) old.deselect(canvas);
+			Selection selection = canvas.getSelection();
+			if (selection != null && !selection.isEmpty()) {
+				if (selection.isPreviewOnly()) {
+					if (value == null || (!(value instanceof EditTool) && !(value instanceof SelectTool))) {
+						selection.discardFloating();
+					}
+				} else {
+					Circuit circuit = canvas.getCircuit();
+					CircuitMutation xn = new CircuitMutation(circuit);
+					if (value == null) {
+						Action act = SelectionActions.dropAll(selection);
+						if (act != null) {
+							doAction(act);
+						}
+					} else if (!getOptions().getMouseMappings().containsSelectTool()) {
+						Action act = SelectionActions.dropAll(selection);
+						if (act != null) {
+							doAction(act);
+						}
+					}
+					if (!xn.isEmpty()) doAction(xn.toAction(null));
 				}
 			}
-			if (!xn.isEmpty()) doAction(xn.toAction(null));
 		}
 		startupScreen = false;
 		tool = value;
-		if (tool != null) tool.select(frame.getCanvas());
+		if (tool != null && canvas != null) tool.select(canvas);
 		fireEvent(ProjectEvent.ACTION_SET_TOOL, old, tool);
 	}
 
@@ -372,6 +386,10 @@ public class Project {
 	public void doAction(Action act) {
 		if (act == null) return;
 		startupScreen = false;
+		if (!act.isModification()) {
+			act.doIt(this);
+			return;
+		}
 		redoLog.clear();
 		Action first = null;
 		Action combined = act;
@@ -420,6 +438,15 @@ public class Project {
 		undoLog.addLast(data);
 		file.setDirty(isFileDirty());
 		fireEvent(new ProjectEvent(ProjectEvent.REDO_COMPLETE, this, data.action));
+	}
+
+	public boolean discardLastAction(Action expected) {
+		if (undoLog.isEmpty() || undoLog.getLast().action != expected) return false;
+		ActionData data = undoLog.removeLast();
+		revision = data.before;
+		file.setDirty(isFileDirty());
+		fireEvent(new ProjectEvent(ProjectEvent.REPAINT_REQUEST, this, null));
+		return true;
 	}
 
 	public void setFileAsClean() {

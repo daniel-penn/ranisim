@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Ranisim
+GenericName=Digital Logic Simulator
+Comment=Design and simulate digital logic circuits
+Exec=ranisim %F
+Icon=ranisim
+Terminal=false
+Categories=Education;Electronics;Engineering;Science;
+MimeType=application/x-logisim-circuit;
+StartupNotify=true
+StartupWMClass=com-cburch-logisim-Main
+Keywords=circuit;logic;gate;digital;simulation;logisim;

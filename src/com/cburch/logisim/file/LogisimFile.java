@@ -298,18 +298,43 @@ public class LogisimFile extends Library implements LibraryEventSource {
 	//
 	// other methods
 	//
-	void write(OutputStream out, LibraryLoader loader) throws IOException {
+	public static String formatError(String base, Throwable e) {
+		String detail = null;
+		Throwable cur = e;
+		for (int depth = 0; cur != null && depth < 8; depth++) {
+			String msg = cur.getMessage();
+			if (msg != null && !msg.trim().isEmpty()) {
+				detail = msg.trim();
+				break;
+			}
+			Throwable next = null;
+			if (cur instanceof TransformerException) {
+				next = ((TransformerException) cur).getException();
+			}
+			if (next == null || next == cur) {
+				next = cur.getCause();
+			}
+			if (next == cur) break;
+			cur = next;
+		}
+		if (detail == null && e != null) {
+			detail = e.getClass().getSimpleName();
+		}
+		if (base == null || base.trim().isEmpty()) {
+			return detail == null ? "" : detail;
+		}
+		return detail == null ? base : (base + ": " + detail);
+	}
+
+	public void write(OutputStream out, LibraryLoader loader) throws IOException {
 		try {
 			XmlWriter.write(this, out, loader);
 		} catch (TransformerConfigurationException e) {
-			loader.showError("internal error configuring transformer");
+			throw new IOException(formatError("Internal error configuring XML transformer", e), e);
 		} catch (ParserConfigurationException e) {
-			loader.showError("internal error configuring parser");
+			throw new IOException(formatError("Internal error configuring XML parser", e), e);
 		} catch (TransformerException e) {
-			String msg = e.getMessage();
-			String err = Strings.get("xmlConversionError");
-			if (msg == null) err += ": " + msg;
-			loader.showError(err);
+			throw new IOException(formatError(Strings.get("xmlConversionError"), e), e);
 		}
 	}
 

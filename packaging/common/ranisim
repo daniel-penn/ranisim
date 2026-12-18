@@ -1,0 +1,54 @@
+#!/bin/sh
+set -eu
+
+JAR_PATH="/usr/share/ranisim/ranisim-2.7.1.jar"
+
+show_error() {
+    printf 'ranisim: %s\n' "$1" >&2
+    if [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        if command -v zenity >/dev/null 2>&1; then
+            zenity --error --title="Ranisim" --text="$1" >/dev/null 2>&1 || true
+        elif command -v kdialog >/dev/null 2>&1; then
+            kdialog --error "$1" --title "Ranisim" >/dev/null 2>&1 || true
+        elif command -v xmessage >/dev/null 2>&1; then
+            xmessage -center "$1" >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+JAVA_BIN=""
+if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
+    JAVA_BIN="${JAVA_HOME}/bin/java"
+elif command -v java >/dev/null 2>&1; then
+    JAVA_BIN=$(command -v java)
+fi
+
+if [ -z "$JAVA_BIN" ]; then
+    show_error "Java Runtime Environment 8 or newer is required to run Ranisim."
+    exit 1
+fi
+
+JAVA_VER=$("$JAVA_BIN" -version 2>&1 | sed -n 's/.*version "\([0-9][0-9._]*\).*/\1/p' | head -n 1)
+if [ -n "$JAVA_VER" ]; then
+    MAJOR=${JAVA_VER%%.*}
+    if [ "$MAJOR" = "1" ]; then
+        REST=${JAVA_VER#1.}
+        MAJOR=${REST%%.*}
+    fi
+    case "$MAJOR" in
+        ''|*[!0-9]*) ;;
+        *)
+            if [ "$MAJOR" -lt 8 ]; then
+                show_error "Ranisim requires Java 8 or newer (found Java $JAVA_VER at $JAVA_BIN)."
+                exit 1
+            fi
+            ;;
+    esac
+fi
+
+if [ ! -r "$JAR_PATH" ]; then
+    show_error "Ranisim archive not found at $JAR_PATH."
+    exit 1
+fi
+
+exec "$JAVA_BIN" -jar "$JAR_PATH" "$@"

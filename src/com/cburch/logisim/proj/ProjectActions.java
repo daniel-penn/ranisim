@@ -8,7 +8,11 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 import javax.swing.JFileChooser;
@@ -245,6 +249,56 @@ public class ProjectActions {
 	}
 	
 
+	public enum ExtensionChoice { REPLACE, APPEND, KEEP, CANCEL }
+
+	public static File resolveSaveAsFile(File selected,
+			Function<String, ExtensionChoice> prompter) {
+		if (selected == null) return null;
+		String circExt = Loader.LOGISIM_EXTENSION;
+		String old = selected.getName();
+		if (Loader.hasLogisimExtension(old)) {
+			return selected;
+		}
+		int ext0 = old.lastIndexOf('.');
+		if (ext0 < 0 || !Pattern.matches("\\.\\p{L}{2,}[0-9]?", old.substring(ext0))) {
+			return new File(selected.getParentFile(), old + circExt);
+		}
+		String ext = old.substring(ext0);
+		ExtensionChoice choice = prompter == null ? ExtensionChoice.CANCEL : prompter.apply(ext);
+		if (choice == null || choice == ExtensionChoice.CANCEL) {
+			return null;
+		}
+		switch (choice) {
+		case REPLACE:
+			return new File(selected.getParentFile(), old.substring(0, ext0) + circExt);
+		case APPEND:
+			return new File(selected.getParentFile(), old + circExt);
+		case KEEP:
+			return selected;
+		default:
+			return null;
+		}
+	}
+
+	private static ExtensionChoice promptExtensionChoice(Project proj, String ext) {
+		String circExt = Loader.LOGISIM_EXTENSION;
+		String ttl = Strings.get("replaceExtensionTitle");
+		String msg = Strings.get("replaceExtensionMessage", ext);
+		Object[] options = {
+				Strings.get("replaceExtensionReplaceOpt", ext),
+				Strings.get("replaceExtensionAddOpt", circExt),
+				Strings.get("replaceExtensionKeepOpt"),
+				Strings.get("replaceExtensionCancelOpt")
+			};
+		int result = JOptionPane.showOptionDialog(proj.getFrame(), msg, ttl,
+				JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null,
+				options, options[0]);
+		if (result == 0) return ExtensionChoice.REPLACE;
+		if (result == 1) return ExtensionChoice.APPEND;
+		if (result == 2) return ExtensionChoice.KEEP;
+		return ExtensionChoice.CANCEL;
+	}
+
 	// returns true if save is completed
 	public static boolean doSaveAs(Project proj) {
 		Loader loader = proj.getLogisimFile().getLoader();
@@ -256,40 +310,14 @@ public class ProjectActions {
 		int returnVal = chooser.showSaveDialog(proj.getFrame());
 		if (returnVal != JFileChooser.APPROVE_OPTION) return false;
 
-		File f = chooser.getSelectedFile();
-		String circExt = Loader.LOGISIM_EXTENSION;
-		if (!f.getName().endsWith(circExt)) {
-			String old = f.getName();
-			int ext0 = old.lastIndexOf('.');
-			if (ext0 < 0 || !Pattern.matches("\\.\\p{L}{2,}[0-9]?", old.substring(ext0))) {
-				f = new File(f.getParentFile(), old + circExt);
-			} else {
-				String ext = old.substring(ext0);
-				String ttl = Strings.get("replaceExtensionTitle");
-				String msg = Strings.get("replaceExtensionMessage", ext);
-				Object[] options = {
-						Strings.get("replaceExtensionReplaceOpt", ext),
-						Strings.get("replaceExtensionAddOpt", circExt),
-						Strings.get("replaceExtensionKeepOpt")
-					};
-				JOptionPane dlog = new JOptionPane(msg);
-				dlog.setMessageType(JOptionPane.QUESTION_MESSAGE);
-				dlog.setOptions(options);
-				dlog.createDialog(proj.getFrame(), ttl).setVisible(true);
-				
-				Object result = dlog.getValue();
-				if (result == options[0]) {
-					String name = old.substring(0, ext0) + circExt;
-					f = new File(f.getParentFile(), name);
-				} else if (result == options[1]) {
-					f = new File(f.getParentFile(), old + circExt);
-				}
-			}
-		}
-		
+		File f = resolveSaveAsFile(chooser.getSelectedFile(),
+				ext -> promptExtensionChoice(proj, ext));
+		if (f == null) return false;
+
 		if (f.exists()) {
 			int confirm = JOptionPane.showConfirmDialog(proj.getFrame(),
-				Strings.get("confirmOverwriteMessage"),
+				StringUtil.format(Strings.get("confirmOverwriteFileMessage"),
+					f.getName(), f.getAbsolutePath()),
 				Strings.get("confirmOverwriteTitle"),
 				JOptionPane.YES_NO_OPTION);
 			if (confirm != JOptionPane.YES_OPTION) return false;
@@ -304,26 +332,65 @@ public class ProjectActions {
 		else return doSave(proj, f);
 	}
 	
-	private static boolean doSave(Project proj, File f) {
+	public static boolean doSave(Project proj, File f) {
 		Loader loader = proj.getLogisimFile().getLoader();
-		Tool oldTool = proj.getTool();
-		proj.setTool(null);
+		Tool tool = proj.getTool();
+		Frame frame = proj.getFrame();
+		if (tool != null && frame != null && frame.getCanvas() != null) {
+			tool.commitPendingEdit(frame.getCanvas());
+		}
 		boolean ret = loader.save(proj.getLogisimFile(), f);
 		if (ret) {
 			AppPreferences.updateRecentFile(f);
 			proj.setFileAsClean();
 		}
-		proj.setTool(oldTool);
 		return ret;
+	}
+
+	public static boolean confirmQuit(List<Project> projects,
+			Function<Project, Frame.CloseChoice> prompter,
+			Predicate<Project> saver,
+			Consumer<Project> closer) {
+		List<Project> toSave = new ArrayList<>();
+		for (Project proj : projects) {
+			if (proj.isFileDirty()) {
+				Frame.CloseChoice choice = prompter.apply(proj);
+				if (choice == null || choice == Frame.CloseChoice.CANCEL) {
+					return false;
+				}
+				if (choice == Frame.CloseChoice.SAVE) {
+					toSave.add(proj);
+				}
+			}
+		}
+		for (Project proj : toSave) {
+			if (!saver.test(proj)) {
+				return false;
+			}
+		}
+		for (Project proj : projects) {
+			closer.accept(proj);
+		}
+		return true;
 	}
 
 	public static void doQuit() {
 		Frame top = Projects.getTopFrame();
-		top.savePreferences();
-		
-		for (Project proj : new ArrayList<Project>(Projects.getOpenProjects())) {
-			if (!proj.confirmClose(Strings.get("confirmQuitTitle"))) return;
+		if (top != null) {
+			top.savePreferences();
 		}
-		System.exit(0);
+		List<Project> projects = new ArrayList<Project>(Projects.getOpenProjects());
+		boolean ok = confirmQuit(projects,
+				proj -> proj.getFrame() == null ? Frame.CloseChoice.DISCARD
+						: proj.getFrame().askCloseAction(Strings.get("confirmQuitTitle")),
+				ProjectActions::doSave,
+				proj -> {
+					if (proj.getFrame() != null) {
+						proj.getFrame().closeWindow();
+					}
+				});
+		if (ok) {
+			System.exit(0);
+		}
 	}
 }

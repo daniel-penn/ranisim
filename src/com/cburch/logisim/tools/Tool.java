@@ -54,6 +54,7 @@ public abstract class Tool implements AttributeDefaultProvider {
 	}
 	public void select(Canvas canvas) { }
 	public void deselect(Canvas canvas) { }
+	public void commitPendingEdit(Canvas canvas) { }
 
 	public void mousePressed(Canvas canvas, Graphics g, MouseEvent e) { }
 	public void mouseDragged(Canvas canvas, Graphics g, MouseEvent e) { }

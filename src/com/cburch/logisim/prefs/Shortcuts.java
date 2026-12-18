@@ -208,11 +208,24 @@ public final class Shortcuts {
 		return get(id) == owner(stroke(event));
 	}
 
-	// The tracing modifier may already be held when retracting or cancelling.
-	public static boolean matchesDuringRoute(String id, KeyEvent event) {
+	public static boolean matchesWithModifier(String id, KeyEvent event, String modifierId) {
 		int mods = event.getModifiersEx() & MODS;
 		return matches(id, event) || get(id) == owner(
-				KeyStroke.getKeyStroke(event.getKeyCode(), mods & ~mask("traceWire")));
+				KeyStroke.getKeyStroke(event.getKeyCode(), mods & ~mask(modifierId)));
+	}
+
+	public static boolean matchesIgnoring(String id, KeyEvent event, String... modifierIds) {
+		if (matches(id, event)) return true;
+		int mods = event.getModifiersEx() & MODS;
+		for (String modifierId : modifierIds) {
+			mods &= ~mask(modifierId);
+		}
+		return get(id) == owner(KeyStroke.getKeyStroke(event.getKeyCode(), mods));
+	}
+
+	// The tracing modifier may already be held when retracting or cancelling.
+	public static boolean matchesDuringRoute(String id, KeyEvent event) {
+		return matchesWithModifier(id, event, "traceWire");
 	}
 
 	public static boolean deletes(KeyEvent event) {

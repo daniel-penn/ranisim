@@ -39,6 +39,7 @@ import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.tools.key.KeyConfigurationEvent;
 import com.cburch.logisim.tools.key.KeyConfigurator;
 import com.cburch.logisim.tools.key.KeyConfigurationResult;
+import com.cburch.logisim.tools.key.NumericConfigurator;
 import com.cburch.logisim.util.StringUtil;
 
 public class AddTool extends Tool {
@@ -73,6 +74,7 @@ public class AddTool extends Tool {
 	private int state = SHOW_GHOST;
 	private boolean keyboard;
 	private boolean confirmClick;
+	private boolean canceledPress;
 	private Action lastAddition;
 	private boolean keyHandlerTried;
 	private KeyConfigurator keyHandler;
@@ -221,13 +223,28 @@ public class AddTool extends Tool {
 		// repaint problems on OpenJDK under Ubuntu
 		int x = lastX;
 		int y = lastY;
-		if (x == INVALID_COORD || y == INVALID_COORD) return;
-		ComponentFactory source = getFactory();
-		if (source == null) return;
-		if (state == SHOW_GHOST || keyboard) {
-			source.drawGhost(context, Color.GRAY, x, y, getBaseAttributes());
-		} else if (state == SHOW_ADD) {
-			source.drawGhost(context, Color.BLACK, x, y, getBaseAttributes());
+		if (x != INVALID_COORD && y != INVALID_COORD) {
+			ComponentFactory source = getFactory();
+			if (source != null) {
+				if (state == SHOW_GHOST || keyboard) {
+					source.drawGhost(context, Color.GRAY, x, y, getBaseAttributes());
+				} else if (state == SHOW_ADD) {
+					source.drawGhost(context, Color.BLACK, x, y, getBaseAttributes());
+				}
+			}
+		}
+		if (keyHandler != null && keyHandler.isPending()) {
+			AttributeSet base = getBaseAttributes();
+			String text = keyHandler.getPendingDisplay(base);
+			if (text != null) {
+				Bounds b = getBounds();
+				Location anchor = (x == INVALID_COORD || y == INVALID_COORD)
+						? canvas.getPlacementOrigin() : Location.create(x, y);
+				NumericConfigurator.drawPendingBadge(context.getGraphics(),
+						anchor.getX() + b.getX() + b.getWidth() + 4,
+						anchor.getY() + b.getY() + 14,
+						text, keyHandler.isPendingValid(base));
+			}
 		}
 	}
 	
@@ -249,7 +266,8 @@ public class AddTool extends Tool {
 
 	@Override
 	public void deselect(Canvas canvas) {
-		keyboard = confirmClick = false;
+		if (keyHandler != null) keyHandler.cancelPending();
+		keyboard = confirmClick = canceledPress = false;
 		setState(canvas, SHOW_GHOST);
 		moveTo(canvas, canvas.getGraphics(), INVALID_COORD, INVALID_COORD);
 		bounds = null;
@@ -269,10 +287,8 @@ public class AddTool extends Tool {
 			MouseEvent e) {
 		if (state == SHOW_GHOST || state == SHOW_NONE) {
 			setState(canvas, SHOW_GHOST);
-			canvas.requestFocusInWindow();
 		} else if (state == SHOW_ADD_NO) {
 			setState(canvas, SHOW_ADD);
-			canvas.requestFocusInWindow();
 		}
 	}
 
@@ -300,6 +316,8 @@ public class AddTool extends Tool {
 
 	@Override
 	public void mousePressed(Canvas canvas, Graphics g, MouseEvent e) {
+		if (keyHandler != null) keyHandler.cancelPending();
+		canceledPress = false;
 		if (!canAdd(canvas)) return;
 		if (keyboard) {
 			confirmClick = e.getButton() == MouseEvent.BUTTON1;
@@ -312,7 +330,7 @@ public class AddTool extends Tool {
 
 	@Override
 	public void mouseDragged(Canvas canvas, Graphics g, MouseEvent e) {
-		if (keyboard) return;
+		if (keyboard || canceledPress) return;
 		if (state != SHOW_NONE) {
 			if (shouldSnap) Canvas.snapToGrid(e);
 			moveTo(canvas, g, e.getX(), e.getY());
@@ -341,6 +359,11 @@ public class AddTool extends Tool {
 
 	@Override
 	public void mouseReleased(Canvas canvas, Graphics g, MouseEvent e) {
+		if (canceledPress) {
+			canceledPress = false;
+			setState(canvas, SHOW_GHOST);
+			return;
+		}
 		if (keyboard) {
 			if (confirmClick && e.getButton() == MouseEvent.BUTTON1) {
 				confirmClick = false;
@@ -438,8 +461,20 @@ public class AddTool extends Tool {
 		state = SHOW_GHOST;
 	}
 
+	public String getPendingNumericDisplay() {
+		return keyHandler != null && keyHandler.isPending()
+				? keyHandler.getPendingDisplay(getBaseAttributes()) : null;
+	}
+
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent event) {
+		if (keyHandler != null && keyHandler.isPending()) {
+			processKeyEvent(canvas, event, KeyConfigurationEvent.KEY_PRESSED);
+			if (event.isConsumed()) {
+				canvas.repaint();
+				return;
+			}
+		}
 		if (Shortcuts.matches("confirm", event) && (keyboard
 				|| (state == SHOW_GHOST && lastX != INVALID_COORD))) {
 			keyboard = true;
@@ -447,10 +482,15 @@ public class AddTool extends Tool {
 			place(canvas, null);
 			return;
 		}
-		if (keyboard && Shortcuts.matches("cancel", event)) {
+		if (Shortcuts.matches("cancel", event)) {
+			if (state == SHOW_ADD || state == SHOW_ADD_NO) {
+				canceledPress = true;
+			}
 			keyboard = confirmClick = false;
 			moveTo(canvas, null, INVALID_COORD, INVALID_COORD);
 			setState(canvas, SHOW_GHOST);
+			canvas.setErrorMessage(null);
+			canvas.returnToEditTool();
 			event.consume();
 			return;
 		}
@@ -475,11 +515,11 @@ public class AddTool extends Tool {
 			AttributeSet base = getBaseAttributes();
 			Attribute<Direction> attr = FacingKey.attribute(getFactory(), base);
 			if (attr != null) {
-				detach(canvas);
 				Direction facing = base.getValue(attr);
 				Direction next = change.apply(facing);
 				if (next != facing) {
 					canvas.getProject().doAction(ToolAttributeAction.create(this, attr, next));
+					canvas.repaint();
 				}
 				event.consume();
 			}
@@ -505,18 +545,26 @@ public class AddTool extends Tool {
 		if (!keyHandlerTried) {
 			ComponentFactory source = getFactory();
 			AttributeSet baseAttrs = getBaseAttributes();
-			handler = (KeyConfigurator) source.getFeature(KeyConfigurator.class, baseAttrs);
+			Object raw = source.getFeature(KeyConfigurator.class, baseAttrs);
+			handler = raw == null ? null : ((KeyConfigurator) raw).clone();
 			keyHandler = handler;
 			keyHandlerTried = true;
 		}
 
 		if (handler != null) {
+			boolean hadPending = handler.isPending();
 			AttributeSet baseAttrs = getBaseAttributes();
 			KeyConfigurationEvent e = new KeyConfigurationEvent(type, baseAttrs, event, this);
 			KeyConfigurationResult r = handler.keyEventReceived(e);
+			if (e.isConsumed()) {
+				event.consume();
+			}
 			if (r != null) {
 				Action act = ToolAttributeAction.create(r);
 				canvas.getProject().doAction(act);
+			}
+			if (e.isConsumed() || hadPending || handler.isPending()) {
+				canvas.repaint();
 			}
 		}
 	}

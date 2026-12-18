@@ -77,7 +77,7 @@ class XmlWriter {
 		this.loader = loader;
 	}
 
-	Element fromLogisimFile() {
+	Element fromLogisimFile() throws TransformerException {
 		Element ret = doc.createElement("project");
 		doc.appendChild(ret);
 		ret.appendChild(doc.createTextNode("\nThis file is intended to be "
@@ -139,13 +139,16 @@ class XmlWriter {
 		return elt;
 	}
 
-	Element fromMouseMappings() {
+	Element fromMouseMappings() throws TransformerException {
 		Element elt = doc.createElement("mappings");
 		MouseMappings map = file.getOptions().getMouseMappings();
 		for (Map.Entry<Integer,Tool> entry : map.getMappings().entrySet()) {
 			Integer mods = entry.getKey();
 			Tool tool = entry.getValue();
 			Element toolElt = fromTool(tool);
+			if (toolElt == null) {
+				throw new TransformerException("Missing tool for mouse mapping: " + tool.getName());
+			}
 			String mapValue = InputEventUtil.toString(mods.intValue());
 			toolElt.setAttribute("map", mapValue);
 			elt.appendChild(toolElt);
@@ -153,14 +156,18 @@ class XmlWriter {
 		return elt;
 	}
 
-	Element fromToolbarData() {
+	Element fromToolbarData() throws TransformerException {
 		Element elt = doc.createElement("toolbar");
 		ToolbarData toolbar = file.getOptions().getToolbarData();
 		for (Tool tool : toolbar.getContents()) {
 			if (tool == null) {
 				elt.appendChild(doc.createElement("sep"));
 			} else {
-				elt.appendChild(fromTool(tool));
+				Element toolElt = fromTool(tool);
+				if (toolElt == null) {
+					throw new TransformerException("Missing tool in toolbar: " + tool.getName());
+				}
+				elt.appendChild(toolElt);
 			}
 		}
 		return elt;

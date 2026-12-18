@@ -96,6 +96,18 @@ class SelectionBase {
 		return hasConflictTranslated(unionSet, dx, dy, false);
 	}
 
+	public boolean hasFloatingConflict() {
+		return !lifted.isEmpty() && hasConflictTranslated(lifted, 0, 0, true);
+	}
+
+	public boolean hasFloatingNegativeBounds() {
+		for (Component comp : lifted) {
+			Bounds b = comp.getBounds();
+			if (b.getX() < 0 || b.getY() < 0) return true;
+		}
+		return false;
+	}
+
 	//
 	// action methods
 	//
@@ -247,7 +259,7 @@ class SelectionBase {
 		return false;
 	}
 	
-	private static Bounds computeBounds(Collection<Component> components) {
+	protected static Bounds computeBounds(Collection<Component> components) {
 		if (components.isEmpty()) {
 			return Bounds.EMPTY_BOUNDS;
 		} else {
@@ -304,7 +316,26 @@ class SelectionBase {
 		}
 	}
 	
-	private HashMap<Component,Component> copyComponents(Collection<Component> components,
+	protected static int snapDeltaToGrid(int delta) {
+		return Math.floorDiv(delta + 5, 10) * 10;
+	}
+
+	HashMap<Component,Component> copyComponentsAtOrigin(Collection<Component> components, Location origin) {
+		Bounds bds = computeBounds(components);
+		int cx = bds.getX() + bds.getWidth() / 2;
+		int cy = bds.getY() + bds.getHeight() / 2;
+		int dx = snapDeltaToGrid(origin.getX() - cx);
+		int dy = snapDeltaToGrid(origin.getY() - cy);
+		if (bds.getX() + dx < 0) {
+			dx += ((-bds.getX() - dx + 9) / 10) * 10;
+		}
+		if (bds.getY() + dy < 0) {
+			dy += ((-bds.getY() - dy + 9) / 10) * 10;
+		}
+		return copyComponents(components, dx, dy);
+	}
+
+	protected HashMap<Component,Component> copyComponents(Collection<Component> components,
 			int dx, int dy) {
 		HashMap<Component,Component> ret = new HashMap<Component,Component>();
 		for (Component comp : components) {

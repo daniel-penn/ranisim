@@ -18,6 +18,7 @@ import com.cburch.logisim.comp.ComponentUserEvent;
 import com.cburch.logisim.data.AttributeSet;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.gui.main.Canvas;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Action;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.std.base.Text;
@@ -167,6 +168,13 @@ public class TextTool extends Tool {
 	}
 
 	@Override
+	public void commitPendingEdit(Canvas canvas) {
+		if (caret != null) {
+			caret.stopEditing();
+		}
+	}
+
+	@Override
 	public void mousePressed(Canvas canvas, Graphics g, MouseEvent e) {
 		Project proj = canvas.getProject();
 		Circuit circ = canvas.getCircuit();
@@ -196,12 +204,12 @@ public class TextTool extends Tool {
 		ComponentUserEvent event = new ComponentUserEvent(canvas, x, y);
 
 		// First search in selection.
-		for (Component comp : proj.getSelection().getComponentsContaining(loc, g)) {
+		for (Component comp : canvas.getSelection().getComponentsContaining(loc, g)) {
 			TextEditable editable = (TextEditable) comp.getFeature(TextEditable.class);
 			if (editable != null) {
 				caret = editable.getTextCaret(event);
 				if (caret != null) {
-					proj.getFrame().viewComponentAttributes(circ, comp);
+					if (proj.getFrame() != null) proj.getFrame().viewComponentAttributes(circ, comp);
 					caretComponent = comp;
 					caretCreatingText = false;
 					break;
@@ -216,7 +224,7 @@ public class TextTool extends Tool {
 				if (editable != null) {
 					caret = editable.getTextCaret(event);
 					if (caret != null) {
-						proj.getFrame().viewComponentAttributes(circ, comp);
+						if (proj.getFrame() != null) proj.getFrame().viewComponentAttributes(circ, comp);
 						caretComponent = comp;
 						caretCreatingText = false;
 						break;
@@ -234,7 +242,7 @@ public class TextTool extends Tool {
 			TextEditable editable = (TextEditable) caretComponent.getFeature(TextEditable.class);
 			if (editable != null) {
 				caret = editable.getTextCaret(event);
-				proj.getFrame().viewComponentAttributes(circ, caretComponent);
+				if (proj.getFrame() != null) proj.getFrame().viewComponentAttributes(circ, caretComponent);
 			}
 		}
 
@@ -264,7 +272,12 @@ public class TextTool extends Tool {
 	public void keyPressed(Canvas canvas, KeyEvent e) {
 		if (caret != null) {
 			caret.keyPressed(e);
+			if (e.getKeyCode() == KeyEvent.VK_ESCAPE || e.getKeyCode() == KeyEvent.VK_CANCEL) {
+				e.consume();
+			}
 			canvas.getProject().repaintCanvas();
+		} else if (Shortcuts.matches("cancel", e)) {
+			if (canvas.returnToEditTool()) e.consume();
 		}
 	}
 

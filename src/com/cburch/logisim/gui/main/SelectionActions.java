@@ -4,6 +4,7 @@
 package com.cburch.logisim.gui.main;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -80,9 +81,57 @@ public class SelectionActions {
 		return new Copy(sel);
 	}
 
+	public static void copyToClipboard(Selection sel) {
+		if (sel != null && !sel.isEmpty()) {
+			Clipboard.set(sel, sel.getAttributeSet());
+		}
+	}
+
 	public static Action pasteMaybe(Project proj, Selection sel) {
 		HashMap<Component, Component> replacements = getReplacementMap(proj);
+		if (replacements == null) return null;
 		return new Paste(sel, replacements);
+	}
+
+	public static boolean startPastePreview(Project proj, Canvas canvas) {
+		if (proj == null || canvas == null || Clipboard.isEmpty()) return false;
+		if (!proj.getLogisimFile().contains(proj.getCurrentCircuit())) return false;
+		HashMap<Component, Component> replacements = getReplacementMap(proj);
+		if (replacements == null) return false;
+		Collection<Component> toAdd = computeAdditions(Clipboard.get().getComponents(), replacements);
+		if (toAdd.isEmpty()) return false;
+		Selection sel = canvas.getSelection();
+		HashMap<Component, Component> copied = sel.copyComponentsAtOrigin(toAdd, canvas.getPlacementOrigin());
+		sel.startFloatingPreview(copied.values());
+		return true;
+	}
+
+	public static Action commitFloating(Selection sel) {
+		if (sel == null || sel.getFloatingComponents().isEmpty()) return null;
+		if (sel.isPreviewOnly()) {
+			return new CommitFloating(sel);
+		}
+		return dropAll(sel);
+	}
+
+	public static boolean cancelFloating(Project proj, Selection sel) {
+		if (sel == null || sel.getFloatingComponents().isEmpty()) return false;
+		boolean preview = sel.isPreviewOnly();
+		SelectionSave beforeCancel = SelectionSave.create(sel);
+		sel.discardFloating();
+		if (!preview && proj != null) {
+			Action last = proj.getLastAction();
+			boolean discardable = (last instanceof Paste
+					&& !((Paste) last).hadCircuitChange
+					&& beforeCancel.equals(((Paste) last).after))
+				|| (last instanceof Duplicate
+					&& !((Duplicate) last).hadCircuitChange
+					&& beforeCancel.equals(((Duplicate) last).after));
+			if (discardable) {
+				proj.discardLastAction(last);
+			}
+		}
+		return true;
 	}
 	
 	public static Action translate(Selection sel, int dx, int dy, ReplacementMap repl) {
@@ -90,9 +139,13 @@ public class SelectionActions {
 	}
 	
 	public static void positionFloating(Selection sel, Collection<Component> next) {
+		positionFloating(sel, next, true);
+	}
+
+	public static void positionFloating(Selection sel, Collection<Component> next, boolean detach) {
 		Action action = sel.proj.getLastAction();
 		SelectionSave previous = SelectionSave.create(sel);
-		sel.positionFloating(next, action);
+		sel.positionFloating(next, action, detach);
 		// Keep the eventual drop joined to this exact paste or duplicate.
 		if (action instanceof Paste && previous.equals(((Paste) action).after)) {
 			((Paste) action).after = SelectionSave.create(sel);
@@ -196,6 +249,7 @@ public class SelectionActions {
 	private static class Duplicate extends SelectionEdit {
 		private Selection sel;
 		private SelectionSave after;
+		private boolean hadCircuitChange;
 
 		Duplicate(Selection sel) {
 			this.sel = sel;
@@ -211,6 +265,7 @@ public class SelectionActions {
 			Circuit circuit = proj.getCurrentCircuit();
 			CircuitMutation xn = new CircuitMutation(circuit);
 			sel.duplicateHelper(xn);
+			hadCircuitChange = !xn.isEmpty();
 
 			CircuitTransactionResult result = xn.execute();
 			xnReverse = result.getReverseTransaction();
@@ -241,7 +296,6 @@ public class SelectionActions {
 		@Override
 		public void undo(Project proj) {
 			second.undo(proj);
-			first.undo(proj);
 		}
 	}
 
@@ -399,10 +453,54 @@ public class SelectionActions {
 		return null;
 	}
 
+	static class CommitFloating extends SelectionEdit {
+		private Selection sel;
+		private Component[] comps;
+
+		CommitFloating(Selection sel) {
+			this.sel = sel;
+			Collection<Component> floating = sel.getFloatingComponents();
+			this.comps = floating.toArray(new Component[floating.size()]);
+		}
+
+		@Override
+		public String getName() {
+			return Strings.get("pasteClipboardAction");
+		}
+
+		@Override
+		void apply(Project proj) {
+			Circuit circuit = proj.getCurrentCircuit();
+			CircuitMutation xn = new CircuitMutation(circuit);
+			xn.addAll(Arrays.asList(comps));
+			sel.discardFloating();
+			CircuitTransactionResult result = xn.execute();
+			xnReverse = result.getReverseTransaction();
+		}
+	}
+
+	private static Collection<Component> computeAdditions(Collection<Component> comps,
+			HashMap<Component, Component> replMap) {
+		ArrayList<Component> toAdd = new ArrayList<Component>(comps.size());
+		for (Iterator<Component> it = comps.iterator(); it.hasNext(); ) {
+			Component comp = it.next();
+			if (replMap.containsKey(comp)) {
+				Component repl = replMap.get(comp);
+				if (repl != null) {
+					toAdd.add(repl);
+				}
+			} else {
+				toAdd.add(comp);
+			}
+		}
+		return toAdd;
+	}
+
 	private static class Paste extends SelectionEdit {
 		private Selection sel;
 		private SelectionSave after;
-		private HashMap<Component,Component> componentReplacements; 
+		private HashMap<Component,Component> componentReplacements;
+		private boolean hadCircuitChange;
 
 		Paste(Selection sel, HashMap<Component, Component> replacements) {
 			this.sel = sel;
@@ -420,32 +518,18 @@ public class SelectionActions {
 			Circuit circuit = proj.getCurrentCircuit();
 			CircuitMutation xn = new CircuitMutation(circuit);
 			Collection<Component> comps = clip.getComponents();
-			Collection<Component> toAdd = computeAdditions(comps);
+			Collection<Component> toAdd = computeAdditions(comps, componentReplacements);
 			if (toAdd.size() > 0) {
+				boolean hadLifted = !sel.getFloatingComponents().isEmpty();
 				sel.pasteHelper(xn, toAdd);
+				hadCircuitChange = hadLifted || !xn.isEmpty();
 				CircuitTransactionResult result = xn.execute();
 				xnReverse = result.getReverseTransaction();
 				after = SelectionSave.create(sel);
 			} else {
+				hadCircuitChange = false;
 				xnReverse = null;
 			}
-		}
-		
-		private Collection<Component> computeAdditions(Collection<Component> comps) {
-			HashMap<Component, Component> replMap = componentReplacements;
-			ArrayList<Component> toAdd = new ArrayList<Component>(comps.size());
-			for (Iterator<Component> it = comps.iterator(); it.hasNext(); ) {
-				Component comp = it.next();
-				if (replMap.containsKey(comp)) {
-					Component repl = replMap.get(comp);
-					if (repl != null) {
-						toAdd.add(repl);
-					}
-				} else {
-					toAdd.add(comp);
-				}
-			}
-			return toAdd;
 		}
 	}
 

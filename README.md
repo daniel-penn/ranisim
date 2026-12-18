@@ -38,8 +38,8 @@ Changes apply immediately and persist in application preferences. The controls b
 | --- | --- |
 | Arrows / Shift+arrows | Move one grid square. Hold Shift to leave unselected wires in place. |
 | R / Shift+R | Rotate clockwise / counterclockwise. Floating groups rotate as a unit. |
-| Escape | Clear a placed selection, resume mouse placement for a new part, or cancel a multi-bend route. |
-| Enter or left click | Confirm a keyboard-positioned component, paste or duplicate. |
+| Escape | Cancel active wire/selection drag, floating paste/duplicate, text/poke caret, or return to Edit tool |
+| Enter or left click | Confirm a keyboard-positioned component, floating paste, duplicate, or pending numeric entry |
 | Middle-button drag | Pan the layout or appearance canvas. |
 | Ctrl+G | Toggle the active grid. |
 | Ctrl+Shift+0 | Reset the active editor to 100% zoom. |
@@ -60,9 +60,17 @@ Trace back to retract a new route, or start at an existing endpoint and follow t
 
 - New projects using the bundled template start multi-input gates at two inputs. In existing circuits a missing input count still means five. Saved tool settings and custom templates keep their values.
 - Type an input count or bit width and press Enter or Tab, or choose from the dropdown. Escape cancels. Changing data width preserves input inversions.
-- Press R to turn a part clockwise or Shift+R to turn it counterclockwise before or after placement. Placed parts rotate individually. Arrows and rotation detach the placement preview from the pointer. Adjust it as often as needed before confirming.
+- Press R to turn a part clockwise or Shift+R to turn it counterclockwise before or after placement. Placed parts rotate individually. Arrow keys detach the placement preview from the pointer; adjust it as often as needed before confirming, while R/Shift+R rotate without detaching.
 - Zoom in with Ctrl+= or Ctrl+plus and out with Ctrl+minus. Keypad plus and minus work too. On macOS use the platform menu modifier. The layout and appearance editors keep separate zoom levels.
 - Poke a wire or select it to read its connected width. An unresolved or conflicting connection shows “Unknown width”. The inspector leaves mixed widths blank.
 - Ctrl+0 selects the tenth tool. Delete and Backspace share the project tree’s removal action.
 - Redo undone edits with Ctrl+Y (Cmd+Y on macOS).
 - Pan horizontally with Shift+mouse wheel, horizontal tilt wheel, or Left/Right arrow keys when the active tool leaves them free.
+- Hovering over the canvas no longer steals focus from text fields or the inspector.
+- **Ctrl+V** starts a snapped floating paste preview under the pointer or viewport center; **Copy** never alters undo or redo history.
+- Type multi-digit attribute numbers (such as `16` inputs or `Alt+8` bits) without a timeout race; press **Enter** to apply in one undo step or **Escape** to cancel.
+- Saves stage to a sibling temporary file before atomic replacement, propagate XML errors safely, and never partially close windows when **Quit** is canceled.
+
+## Packaging
+
+See [packaging/README.md](packaging/README.md) for reproducible `.deb`, `.rpm`, and Windows NSIS installer build scripts and clean-uninstall instructions.

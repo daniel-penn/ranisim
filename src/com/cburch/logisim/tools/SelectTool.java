@@ -34,6 +34,7 @@ import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.tools.key.KeyConfigurationEvent;
 import com.cburch.logisim.tools.key.KeyConfigurator;
 import com.cburch.logisim.tools.key.KeyConfigurationResult;
+import com.cburch.logisim.tools.key.NumericConfigurator;
 import com.cburch.logisim.tools.move.MoveResult;
 import com.cburch.logisim.tools.move.MoveGesture;
 import com.cburch.logisim.tools.move.MoveRequestListener;
@@ -81,6 +82,7 @@ public class SelectTool extends Tool {
 	
 	private class Listener implements Selection.Listener {
 		public void selectionChanged(Event event) {
+			cancelPendingNumeric();
 			keyHandlers = null;
 		}
 	}
@@ -94,6 +96,7 @@ public class SelectTool extends Tool {
 	private HashMap<Component,KeyConfigurator> keyHandlers;
 	private HashSet<Selection> selectionsAdded;
 	private Listener selListener;
+	private boolean canceledDrag;
 
 	public SelectTool() {
 		start = null;
@@ -144,7 +147,7 @@ public class SelectTool extends Tool {
 		int dx = curDx;
 		int dy = curDy;
 		if (state == MOVING) {
-			proj.getSelection().drawGhostsShifted(context, dx, dy);
+			canvas.getSelection().drawGhostsShifted(context, dx, dy);
 
 			MoveGesture gesture = moveGesture;
 			if (gesture != null && drawConnections && (dx != 0 || dy != 0)) {
@@ -203,6 +206,16 @@ public class SelectTool extends Tool {
 			if (h < 0) h = 0;
 			gBase.drawRect(left, top, w, h);
 		}
+		if (hasPendingNumeric()) {
+			String text = getPendingNumericDisplay();
+			if (text != null) {
+				Bounds bds = canvas.getSelection().getBounds();
+				int px = bds == Bounds.EMPTY_BOUNDS ? 10 : bds.getX() + bds.getWidth() + 8;
+				int py = bds == Bounds.EMPTY_BOUNDS ? 20 : bds.getY() + 14;
+				NumericConfigurator.drawPendingBadge(context.getGraphics(), px, py,
+						text, arePendingNumericValid());
+			}
+		}
 	}
 	
 	@Override
@@ -215,26 +228,70 @@ public class SelectTool extends Tool {
 	
 	@Override
 	public void deselect(Canvas canvas) {
+		cancelPendingNumeric();
 		moveGesture = null;
+		canceledDrag = false;
 	}
 	
 	@Override
 	public void mouseEntered(Canvas canvas, Graphics g, MouseEvent e) {
-		canvas.requestFocusInWindow();
+	}
+
+	@Override
+	public void mouseMoved(Canvas canvas, Graphics g, MouseEvent e) {
+		Selection sel = canvas.getSelection();
+		if (state == IDLE && sel.isPointerFollowing() && !sel.getFloatingComponents().isEmpty()) {
+			sel.moveFloatingTo(Location.create(e.getX(), e.getY()));
+			if (sel.hasFloatingConflict()) {
+				canvas.setErrorMessage(Strings.getter("exclusiveError"));
+			} else {
+				canvas.setErrorMessage(null);
+			}
+			canvas.repaint();
+		}
+	}
+
+	private boolean commitFloatingSelection(Canvas canvas) {
+		Project proj = canvas.getProject();
+		Selection sel = canvas.getSelection();
+		if (!proj.getLogisimFile().contains(canvas.getCircuit())) {
+			canvas.setErrorMessage(Strings.getter("cannotModifyError"));
+			return false;
+		}
+		if (sel.hasFloatingNegativeBounds()) {
+			canvas.setErrorMessage(Strings.getter("negativeCoordError"));
+			return false;
+		}
+		if (sel.hasFloatingConflict()) {
+			canvas.setErrorMessage(Strings.getter("exclusiveError"));
+			return false;
+		}
+		canvas.setErrorMessage(null);
+		Action act = SelectionActions.commitFloating(sel);
+		if (act != null) {
+			proj.doAction(act);
+		}
+		canvas.repaint();
+		return true;
 	}
 
 	@Override
 	public void mousePressed(Canvas canvas, Graphics g, MouseEvent e) {
+		cancelPendingNumeric();
 		Project proj = canvas.getProject();
-		Selection sel = proj.getSelection();
+		Selection sel = canvas.getSelection();
 		Circuit circuit = canvas.getCircuit();
+		canceledDrag = false;
 		start = Location.create(e.getX(), e.getY());
 		curDx = 0;
 		curDy = 0;
 		moveGesture = null;
 
-		if (sel.isKeyboardPlacement() && e.getButton() == MouseEvent.BUTTON1) {
-			proj.doAction(SelectionActions.dropAll(sel));
+		if (sel.isFloatingPlacement() && e.getButton() == MouseEvent.BUTTON1) {
+			if (sel.isPointerFollowing()) {
+				sel.moveFloatingTo(Location.create(e.getX(), e.getY()));
+			}
+			commitFloatingSelection(canvas);
 			return;
 		}
 
@@ -290,9 +347,10 @@ public class SelectTool extends Tool {
 
 	@Override
 	public void mouseDragged(Canvas canvas, Graphics g, MouseEvent e) {
+		if (canceledDrag) return;
 		if (state == MOVING) {
 			Project proj = canvas.getProject();
-			computeDxDy(proj, e, g);
+			computeDxDy(canvas, e, g);
 			handleMoveDrag(canvas, curDx, curDy, e.getModifiersEx());
 		} else if (state == RECT_SELECT) {
 			Project proj = canvas.getProject();
@@ -334,10 +392,14 @@ public class SelectTool extends Tool {
 
 	@Override
 	public void mouseReleased(Canvas canvas, Graphics g, MouseEvent e) {
+		if (canceledDrag) {
+			canceledDrag = false;
+			return;
+		}
 		Project proj = canvas.getProject();
 		if (state == MOVING) {
 			setState(proj, IDLE);
-			computeDxDy(proj, e, g);
+			computeDxDy(canvas, e, g);
 			int dx = curDx;
 			int dy = curDy;
 			moveSelection(canvas, dx, dy, shouldConnect(canvas, e.getModifiersEx()));
@@ -347,7 +409,7 @@ public class SelectTool extends Tool {
 			Bounds bds = Bounds.create(start).add(start.getX() + curDx,
 				start.getY() + curDy);
 			Circuit circuit = canvas.getCircuit();
-			Selection sel = proj.getSelection();
+			Selection sel = canvas.getSelection();
 			Collection<Component> in_sel = sel.getComponentsWithin(bds, g);
 			for (Component comp : circuit.getAllWithin(bds, g)) {
 				if (!in_sel.contains(comp)) sel.add(comp);
@@ -392,9 +454,43 @@ public class SelectTool extends Tool {
 	}
 
 	private boolean selectionKey(Canvas canvas, KeyEvent e) {
+		Project proj = canvas.getProject();
 		Selection sel = canvas.getSelection();
-		if (sel.isEmpty()) return false;
+		if ((state == MOVING || state == RECT_SELECT)
+				&& Shortcuts.matchesIgnoring("cancel", e, "toggleConnect", "extendSelection")) {
+			if (canvas.getErrorMessage() instanceof ComputingMessage) {
+				canvas.setErrorMessage(null);
+			}
+			curDx = 0;
+			curDy = 0;
+			drawConnections = false;
+			moveGesture = null;
+			start = null;
+			canceledDrag = true;
+			setState(proj, IDLE);
+			canvas.repaint();
+			return true;
+		}
+		if (sel.isEmpty()) {
+			if (state == IDLE && Shortcuts.matches("cancel", e)
+					&& !(proj.getTool() instanceof EditTool)) {
+				return canvas.returnToEditTool();
+			}
+			return false;
+		}
 		boolean floating = !sel.getFloatingComponents().isEmpty();
+		if (state == IDLE && Shortcuts.matches("cancel", e)) {
+			if (floating) {
+				SelectionActions.cancelFloating(proj, sel);
+				canvas.setErrorMessage(null);
+				canvas.repaint();
+				return true;
+			} else {
+				SelectionActions.dropAll(sel);
+				canvas.repaint();
+				return true;
+			}
+		}
 		Direction arrow = FacingKey.arrow(e);
 		UnaryOperator<Direction> turn = FacingKey.forEvent(e);
 		if (floating && (arrow != null || turn != null) && (state == IDLE || state == MOVING)) {
@@ -410,16 +506,12 @@ public class SelectTool extends Tool {
 				dx += delta.getX();
 				dy += delta.getY();
 			}
-			positionFloating(canvas, dx, dy, turn);
+			positionFloating(canvas, dx, dy, turn, arrow != null);
 			return true;
 		}
 		if (state != IDLE) return false;
-		if (Shortcuts.matches("cancel", e) && !floating) {
-			SelectionActions.dropAll(sel);
-			return true;
-		}
 		if (Shortcuts.matches("confirm", e) && floating) {
-			canvas.getProject().doAction(SelectionActions.dropAll(sel));
+			commitFloatingSelection(canvas);
 			return true;
 		}
 		if (arrow == null || (e.getModifiersEx() & KeyEvent.BUTTON1_DOWN_MASK) != 0) return false;
@@ -435,7 +527,7 @@ public class SelectTool extends Tool {
 		return true;
 	}
 
-	private void positionFloating(Canvas canvas, int dx, int dy, UnaryOperator<Direction> turn) {
+	private void positionFloating(Canvas canvas, int dx, int dy, UnaryOperator<Direction> turn, boolean detach) {
 		Selection sel = canvas.getSelection();
 		Collection<Component> floating = sel.getFloatingComponents();
 		// Rotate the whole group, including both ends of every wire. Preserve
@@ -471,20 +563,63 @@ public class SelectTool extends Tool {
 				canvas.setErrorMessage(Strings.getter("negativeCoordError"));
 				return;
 			}
-			if (canvas.getCircuit().hasConflict(copy)) {
-				canvas.setErrorMessage(Strings.getter("exclusiveError"));
-				return;
-			}
 			next.add(copy);
 		}
-		canvas.setErrorMessage(null);
-		SelectionActions.positionFloating(sel, next);
+		SelectionActions.positionFloating(sel, next, detach);
+		if (sel.hasFloatingConflict()) {
+			canvas.setErrorMessage(Strings.getter("exclusiveError"));
+		} else {
+			canvas.setErrorMessage(null);
+		}
 		canvas.revealSelection();
 		canvas.repaint();
 	}
 
+	public boolean hasPendingNumeric() {
+		if (keyHandlers == null) return false;
+		for (KeyConfigurator handler : keyHandlers.values()) {
+			if (handler.isPending()) return true;
+		}
+		return false;
+	}
+
+	public String getPendingNumericDisplay() {
+		if (keyHandlers == null) return null;
+		for (Map.Entry<Component, KeyConfigurator> entry : keyHandlers.entrySet()) {
+			if (entry.getValue().isPending()) {
+				return entry.getValue().getPendingDisplay(entry.getKey().getAttributeSet());
+			}
+		}
+		return null;
+	}
+
+	private boolean arePendingNumericValid() {
+		if (keyHandlers == null) return true;
+		for (Map.Entry<Component, KeyConfigurator> entry : keyHandlers.entrySet()) {
+			if (entry.getValue().isPending()
+					&& !entry.getValue().isPendingValid(entry.getKey().getAttributeSet())) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private void cancelPendingNumeric() {
+		if (keyHandlers == null) return;
+		for (KeyConfigurator handler : keyHandlers.values()) {
+			handler.cancelPending();
+		}
+	}
+
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent e) {
+		if (hasPendingNumeric()) {
+			processKeyEvent(canvas, e, KeyConfigurationEvent.KEY_PRESSED);
+			if (e.isConsumed()) {
+				canvas.repaint();
+				return;
+			}
+		}
 		if (selectionKey(canvas, e)) {
 			e.consume();
 		} else if (state == MOVING && Shortcuts.modifierKey("toggleConnect", e)) {
@@ -560,6 +695,19 @@ public class SelectTool extends Tool {
 		}
 
 		if (!handlers.isEmpty()) {
+			if (!canvas.getProject().getLogisimFile().contains(canvas.getCircuit())) {
+				cancelPendingNumeric();
+				return;
+			}
+			boolean hasPendingBefore = hasPendingNumeric();
+			if (type == KeyConfigurationEvent.KEY_PRESSED && hasPendingBefore
+					&& (Shortcuts.matchesIgnoring("confirm", e, "invertTool", "traceWire")
+						|| e.getKeyCode() == KeyEvent.VK_ENTER)
+					&& !arePendingNumericValid()) {
+				e.consume();
+				canvas.repaint();
+				return;
+			}
 			boolean consume = false;
 			ArrayList<KeyConfigurationResult> results;
 			results = new ArrayList<KeyConfigurationResult>();
@@ -591,11 +739,15 @@ public class SelectTool extends Tool {
 					canvas.getProject().doAction(act);
 				}
 			}
+			if (consume || hasPendingBefore || hasPendingNumeric()) {
+				canvas.repaint();
+			}
 		}
 	}
 
-	private void computeDxDy(Project proj, MouseEvent e, Graphics g) {
-		Bounds bds = proj.getSelection().getBounds(g);
+	private void computeDxDy(Canvas canvas, MouseEvent e, Graphics g) {
+		Selection sel = canvas.getSelection();
+		Bounds bds = sel.getBounds(g);
 		int dx;
 		int dy;
 		if (bds == Bounds.EMPTY_BOUNDS) {
@@ -606,7 +758,6 @@ public class SelectTool extends Tool {
 			dy = Math.max(e.getY() - start.getY(), -bds.getY());
 		}
 
-		Selection sel = proj.getSelection();
 		if (sel.shouldSnap()) {
 			dx = Canvas.snapXToGrid(dx);
 			dy = Canvas.snapYToGrid(dy);
@@ -663,7 +814,9 @@ public class SelectTool extends Tool {
 		if (state == new_state) return; // do nothing if state not new
 
 		state = new_state;
-		proj.getFrame().getCanvas().setCursor(getCursor());
+		if (proj.getFrame() != null && proj.getFrame().getCanvas() != null) {
+			proj.getFrame().getCanvas().setCursor(getCursor());
+		}
 	}
 	
 	private static void clearCanvasMessage(Canvas canvas, int dx, int dy) {

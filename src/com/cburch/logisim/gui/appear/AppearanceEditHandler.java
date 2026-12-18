@@ -120,7 +120,7 @@ public class AppearanceEditHandler extends EditHandler
 	@Override
 	public void copy() {
 		if (!canvas.getSelection().isEmpty()) {
-			canvas.getProject().doAction(ClipboardActions.copy(canvas));
+			ClipboardActions.copyToClipboard(canvas);
 		}
 	}
 	

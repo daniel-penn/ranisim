@@ -5,12 +5,18 @@ package com.cburch.logisim.file;
 
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Stack;
 import javax.swing.JFileChooser;
@@ -34,14 +40,17 @@ public class Loader implements LibraryLoader {
 	private static class LogisimFileFilter extends FileFilter {
 		@Override
 		public boolean accept(File f) {
-			return f.isDirectory()
-				|| f.getName().endsWith(LOGISIM_EXTENSION);
+			return f.isDirectory() || hasLogisimExtension(f.getName());
 		}
 
 		@Override
 		public String getDescription() {
 			return Strings.get("logisimFileFilter");
 		}
+	}
+
+	public static boolean hasLogisimExtension(String name) {
+		return name != null && name.toLowerCase(Locale.ROOT).endsWith(LOGISIM_EXTENSION);
 	}
 
 	private static class JarFileFilter extends FileFilter {
@@ -65,10 +74,15 @@ public class Loader implements LibraryLoader {
 	private File mainFile = null;
 	private Stack<File> filesOpening = new Stack<File>();
 	private Map<File,File> substitutions = new HashMap<File,File>();
+	private String lastSaveError = null;
 
 	public Loader(Component parent) {
 		this.parent = parent;
 		clear();
+	}
+
+	public String getLastSaveError() {
+		return lastSaveError;
 	}
 	
 	public Builtin getBuiltin() {
@@ -171,94 +185,136 @@ public class Loader implements LibraryLoader {
 	}
 	
 	public boolean save(LogisimFile file, File dest) {
+		lastSaveError = null;
 		Library reference = LibraryManager.instance.findReference(file, dest);
 		if (reference != null) {
-			JOptionPane.showMessageDialog(parent,
-					StringUtil.format(Strings.get("fileCircularError"), reference.getDisplayName()),
-					Strings.get("fileSaveErrorTitle"),
-					JOptionPane.ERROR_MESSAGE);
+			reportSaveError(StringUtil.format(Strings.get("fileCircularError"), reference.getDisplayName()));
 			return false;
 		}
-		
-		File backup = determineBackupName(dest);
-		boolean backupCreated = backup != null && dest.renameTo(backup);
-		
-		FileOutputStream fwrite = null;
+		if (dest == null) {
+			reportSaveError(Strings.get("fileSaveZeroError"));
+			return false;
+		}
+
+		Path destPath = dest.toPath().toAbsolutePath();
+		Path parentDir = destPath.getParent();
+		if (Files.isDirectory(destPath)) {
+			reportSaveError(StringUtil.format(Strings.get("fileSaveError"),
+					destPath + " (is a directory)"));
+			return false;
+		}
+		if (parentDir == null || !Files.isDirectory(parentDir)) {
+			reportSaveError(StringUtil.format(Strings.get("fileSaveError"),
+					destPath + " (parent directory does not exist)"));
+			return false;
+		}
+
+		Path tempPath = null;
 		try {
+			tempPath = Files.createTempFile(parentDir, "." + destPath.getFileName().toString() + ".", ".tmp");
+			try (FileOutputStream fwrite = new FileOutputStream(tempPath.toFile())) {
+				file.write(fwrite, this);
+				fwrite.flush();
+				try {
+					fwrite.getFD().sync();
+				} catch (IOException ignored) { }
+			}
+			if (!Files.exists(tempPath) || Files.size(tempPath) == 0) {
+				reportSaveError(StringUtil.format(Strings.get("fileSaveError"),
+						destPath + ": " + Strings.get("fileSaveZeroError")));
+				return false;
+			}
+			replaceFile(tempPath, destPath);
+			tempPath = null;
 			try {
 				MacCompatibility.setFileCreatorAndType(dest, "LGSM", "circ");
-			} catch (IOException e) { }
-			fwrite = new FileOutputStream(dest);
-			file.write(fwrite, this);
+			} catch (IOException ignored) { }
 			file.setName(toProjectName(dest));
-
 			File oldFile = getMainFile();
 			setMainFile(dest);
 			LibraryManager.instance.fileSaved(this, dest, oldFile, file);
-		} catch (IOException e) {
-			if (backupCreated) recoverBackup(backup, dest);
-			if (dest.exists() && dest.length() == 0) dest.delete();
-			JOptionPane.showMessageDialog(parent,
-				StringUtil.format(Strings.get("fileSaveError"),
-					e.toString()),
-				Strings.get("fileSaveErrorTitle"),
-				JOptionPane.ERROR_MESSAGE);
+			return true;
+		} catch (RestoreFailedException e) {
+			tempPath = null; // Keep staged output when restoring the original failed.
+			reportSaveError(LogisimFile.formatError(
+					StringUtil.format(Strings.get("fileSaveError"), destPath.toString()), e));
+			return false;
+		} catch (IOException | RuntimeException e) {
+			reportSaveError(LogisimFile.formatError(
+					StringUtil.format(Strings.get("fileSaveError"), destPath.toString()), e));
 			return false;
 		} finally {
-			if (fwrite != null) {
+			if (tempPath != null) {
 				try {
-					fwrite.close();
-				} catch (IOException e) {
-					if (backupCreated) recoverBackup(backup, dest);
-					if (dest.exists() && dest.length() == 0) dest.delete();
-					JOptionPane.showMessageDialog(parent,
-						StringUtil.format(Strings.get("fileSaveCloseError"),
-							e.toString()),
-						Strings.get("fileSaveErrorTitle"),
-						JOptionPane.ERROR_MESSAGE);
-					return false;
+					Files.deleteIfExists(tempPath);
+				} catch (IOException ignored) { }
+			}
+		}
+	}
+
+	private static final class RestoreFailedException extends IOException {
+		RestoreFailedException(String message, Throwable cause) {
+			super(message, cause);
+		}
+	}
+
+	private static void replaceFile(Path tempPath, Path destPath) throws IOException {
+		try {
+			Files.move(tempPath, destPath, StandardCopyOption.REPLACE_EXISTING,
+					StandardCopyOption.ATOMIC_MOVE);
+			return;
+		} catch (AtomicMoveNotSupportedException ignored) {
+			// Fall back to standard move or backup swap below.
+		}
+		try {
+			Files.move(tempPath, destPath, StandardCopyOption.REPLACE_EXISTING);
+			return;
+		} catch (IOException moveError) {
+			if (!Files.exists(destPath)) {
+				throw moveError;
+			}
+			Path backupPath = createBackupPath(destPath);
+			Files.move(destPath, backupPath);
+			try {
+				Files.move(tempPath, destPath);
+			} catch (IOException swapError) {
+				try {
+					Files.move(backupPath, destPath);
+				} catch (IOException restoreError) {
+					throw new RestoreFailedException("Failed to replace " + destPath + " ("
+							+ swapError.getMessage() + "); original preserved at "
+							+ backupPath + "; staged output at " + tempPath, restoreError);
 				}
+				throw swapError;
 			}
+			Files.deleteIfExists(backupPath);
 		}
-		
-		if (!dest.exists() || dest.length() == 0) {
-			if (backupCreated && backup != null && backup.exists()) {
-				recoverBackup(backup, dest);
-			} else {
-				dest.delete();
-			}
-			JOptionPane.showMessageDialog(parent,
-					Strings.get("fileSaveZeroError"),
-					Strings.get("fileSaveErrorTitle"),
-					JOptionPane.ERROR_MESSAGE);
-			return false;
-		}
-		
-		if (backupCreated && backup.exists()) {
-			backup.delete();
-		}
-		return true;
 	}
-	
-	private static File determineBackupName(File base) {
-		File dir = base.getParentFile();
-		String name = base.getName();
-		if (name.endsWith(LOGISIM_EXTENSION)) {
-			name = name.substring(0, name.length() - LOGISIM_EXTENSION.length());
+
+	private static Path createBackupPath(Path destPath) throws IOException {
+		Path dir = destPath.getParent();
+		String name = destPath.getFileName().toString();
+		for (int i = 1; i <= 50; i++) {
+			String suffix = i == 1 ? ".bak" : (".bak" + i);
+			Path cand = dir.resolve(name + suffix);
+			if (!Files.exists(cand)) return cand;
 		}
-		for (int i = 1; i <= 20; i++) {
-			String ext = i == 1 ? ".bak" : (".bak" + i);
-			File candidate = new File(dir, name + ext);
-			if (!candidate.exists()) return candidate;
-		}
-		return null;
+		return Files.createTempFile(dir, "." + name + ".", ".bak");
 	}
-	
-	private static void recoverBackup(File backup, File dest) {
-		if (backup != null && backup.exists()) {
-			if (dest.exists()) dest.delete();
-			backup.renameTo(dest);
-		}
+
+	private void reportSaveError(String message) {
+		lastSaveError = message;
+		if (GraphicsEnvironment.isHeadless()) return;
+		JTextArea textArea = new JTextArea(5, 56);
+		textArea.setEditable(false);
+		textArea.setLineWrap(true);
+		textArea.setWrapStyleWord(true);
+		textArea.setText(message);
+		textArea.setCaretPosition(0);
+		JScrollPane scrollPane = new JScrollPane(textArea);
+		scrollPane.setPreferredSize(new Dimension(420, 140));
+		JOptionPane.showMessageDialog(parent, scrollPane,
+				Strings.get("fileSaveErrorTitle"), JOptionPane.ERROR_MESSAGE);
 	}
 
 	//
@@ -356,6 +412,8 @@ public class Loader implements LibraryLoader {
 				description = init + " " + description;
 			}
 		}
+		lastSaveError = description;
+		if (GraphicsEnvironment.isHeadless()) return;
 		
 		if (description.contains("\n") || description.length() > 60) {
 			int lines = 1;
@@ -420,7 +478,7 @@ public class Loader implements LibraryLoader {
 
 	private String toProjectName(File file) {
 		String ret = file.getName();
-		if (ret.endsWith(LOGISIM_EXTENSION)) {
+		if (hasLogisimExtension(ret)) {
 			return ret.substring(0, ret.length() - LOGISIM_EXTENSION.length());
 		} else {
 			return ret;

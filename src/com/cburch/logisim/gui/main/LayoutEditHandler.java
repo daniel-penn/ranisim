@@ -67,19 +67,22 @@ public class LayoutEditHandler extends EditHandler
 	
 	@Override
 	public void copy() {
-		Project proj = frame.getProject();
 		Selection sel = frame.getCanvas().getSelection();
-		proj.doAction(SelectionActions.copy(sel));
+		SelectionActions.copyToClipboard(sel);
 	}
 	
 	@Override
 	public void paste() {
 		Project proj = frame.getProject();
-		Selection sel = frame.getCanvas().getSelection();
+		Canvas canvas = frame.getCanvas();
+		Selection sel = canvas.getSelection();
+		if (sel.isPreviewOnly()) {
+			sel.discardFloating();
+		}
 		selectSelectTool(proj);
-		Action action = SelectionActions.pasteMaybe(proj, sel);
-		if (action != null) {
-			proj.doAction(action);
+		if (SelectionActions.startPastePreview(proj, canvas)) {
+			canvas.requestFocusInWindow();
+			proj.repaintCanvas();
 		}
 	}
 	
@@ -95,6 +98,7 @@ public class LayoutEditHandler extends EditHandler
 		Project proj = frame.getProject();
 		Selection sel = frame.getCanvas().getSelection();
 		proj.doAction(SelectionActions.duplicate(sel));
+		frame.getCanvas().requestFocusInWindow();
 	}
 
 	@Override
@@ -106,6 +110,7 @@ public class LayoutEditHandler extends EditHandler
 		sel.addAll(circ.getWires());
 		sel.addAll(circ.getNonWires());
 		proj.repaintCanvas();
+		frame.getCanvas().requestFocusInWindow();
 	}
 	
 	@Override

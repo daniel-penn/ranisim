@@ -26,6 +26,7 @@ import com.cburch.logisim.data.Location;
 import com.cburch.logisim.data.Value;
 import com.cburch.logisim.gui.main.Canvas;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.util.Icons;
 
@@ -184,7 +185,7 @@ public class PokeTool extends Tool {
 						AttributeSet attrs = c.getAttributeSet();
 						if (attrs != null && attrs.getAttributes().size() > 0) {
 							Project proj = canvas.getProject();
-							proj.getFrame().viewComponentAttributes(circ, c);
+							if (proj.getFrame() != null) proj.getFrame().viewComponentAttributes(circ, c);
 						}
 					}
 				}
@@ -228,7 +229,17 @@ public class PokeTool extends Tool {
 	public void keyPressed(Canvas canvas, KeyEvent e) {
 		if (pokeCaret != null) {
 			pokeCaret.keyPressed(e);
+			if (!e.isConsumed() && (e.getKeyCode() == KeyEvent.VK_ESCAPE
+					|| (Shortcuts.matches("cancel", e)
+						&& (e.getKeyChar() == KeyEvent.CHAR_UNDEFINED
+							|| Character.isISOControl(e.getKeyChar()))))) {
+				removeCaret(false);
+				canvas.setHighlightedWires(WireSet.EMPTY);
+				e.consume();
+			}
 			canvas.getProject().repaintCanvas();
+		} else if (Shortcuts.matches("cancel", e)) {
+			if (canvas.returnToEditTool()) e.consume();
 		}
 	}
 

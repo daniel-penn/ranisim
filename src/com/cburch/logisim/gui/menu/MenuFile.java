@@ -9,7 +9,6 @@ import java.awt.event.ActionListener;
 import javax.swing.JMenuItem;
 
 import com.cburch.logisim.gui.main.Frame;
-import com.cburch.logisim.gui.opts.OptionsFrame;
 import com.cburch.logisim.gui.prefs.PreferencesFrame;
 import com.cburch.logisim.prefs.Shortcuts;
 import com.cburch.logisim.proj.Project;
@@ -110,9 +109,7 @@ class MenuFile extends Menu implements ActionListener {
 		} else if (src == close) {
 			Frame frame = proj.getFrame();
 			if (frame.confirmClose()) {
-				frame.dispose();
-				OptionsFrame f = proj.getOptionsFrame(false);
-				if (f != null) f.dispose();
+				frame.closeWindow();
 			}
 		} else if (src == save) {
 			ProjectActions.doSave(proj);

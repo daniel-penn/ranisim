@@ -169,6 +169,9 @@ class LayoutToolbarModel extends AbstractToolbarModel {
 		if (item instanceof ToolItem) {
 			Tool tool = ((ToolItem) item).tool;
 			proj.setTool(tool);
+			if (frame != null && frame.getCanvas() != null) {
+				frame.getCanvas().requestFocusInWindow();
+			}
 		}
 	}
 

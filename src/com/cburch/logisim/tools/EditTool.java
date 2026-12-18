@@ -67,6 +67,7 @@ public class EditTool extends Tool {
 	private Location wireLoc; // coordinates where to draw wiring indicator, if
 	private int pressX; // last coordinate where mouse was pressed
 	private int pressY; // (used to determine when a short wire has been clicked)
+	private boolean canceledDrag;
 	
 	public EditTool(SelectTool select, WiringTool wiring) {
 		this.listener = new Listener();
@@ -137,7 +138,7 @@ public class EditTool extends Tool {
 	@Override
 	public void draw(Canvas canvas, ComponentDrawContext context) {
 		Location loc = wireLoc;
-		if (loc != NULL_LOCATION && current != wiring && !canvas.getSelection().isKeyboardPlacement()) {
+		if (loc != NULL_LOCATION && current != wiring && !canvas.getSelection().isFloatingPlacement()) {
 			int x = loc.getX();
 			int y = loc.getY();
 			Graphics g = context.getGraphics();
@@ -164,6 +165,7 @@ public class EditTool extends Tool {
 	public void deselect(Canvas canvas) {
 		if (current == wiring) wiring.deselect(canvas);
 		current = select;
+		canceledDrag = false;
 		canvas.getSelection().setSuppressHandles(null);
 		cache.clear();
 		canvas.getCircuit().removeCircuitListener(listener);
@@ -172,7 +174,8 @@ public class EditTool extends Tool {
 
 	@Override
 	public void mousePressed(Canvas canvas, Graphics g, MouseEvent e) {
-		boolean wire = !canvas.getSelection().isKeyboardPlacement() && updateLocation(canvas, e);
+		canceledDrag = false;
+		boolean wire = !canvas.getSelection().isFloatingPlacement() && updateLocation(canvas, e);
 		Location oldWireLoc = wireLoc;
 		wireLoc = NULL_LOCATION;
 		lastX = Integer.MIN_VALUE;
@@ -201,12 +204,20 @@ public class EditTool extends Tool {
 	
 	@Override
 	public void mouseDragged(Canvas canvas, Graphics g, MouseEvent e) {
+		if (canceledDrag) return;
 		isClick(e);
 		current.mouseDragged(canvas, g, e);
 	}
 	
 	@Override
 	public void mouseReleased(Canvas canvas, Graphics g, MouseEvent e) {
+		if (canceledDrag) {
+			canceledDrag = false;
+			current = select;
+			cache.clear();
+			updateLocation(canvas, e);
+			return;
+		}
 		boolean click = isClick(e) && current == wiring;
 		canvas.getSelection().setSuppressHandles(null);
 		current.mouseReleased(canvas, g, e);
@@ -226,7 +237,6 @@ public class EditTool extends Tool {
 	public void mouseEntered(Canvas canvas, Graphics g, MouseEvent e) {
 		pressX = -1;
 		current.mouseEntered(canvas, g, e);
-		canvas.requestFocusInWindow();
 	}
 	
 	@Override
@@ -353,11 +363,17 @@ public class EditTool extends Tool {
 	@Override
 	public void keyPressed(Canvas canvas, KeyEvent e) {
 		if (current == wiring && wiring.handleRouteKey(canvas, e)) {
-			if (Shortcuts.matchesDuringRoute("cancel", e)) {
+			if (Shortcuts.matchesIgnoring("cancel", e, "traceWire", "invertTool")) {
+				canceledDrag = true;
 				pressX = -1;
+				current = select;
 				canvas.getSelection().setSuppressHandles(null);
 			}
 			return;
+		}
+		if (current != wiring && select.hasPendingNumeric()) {
+			select.keyPressed(canvas, e);
+			if (e.isConsumed()) return;
 		}
 		if (Shortcuts.deletes(e)) {
 			if (!canvas.getSelection().isEmpty()) {
