@@ -104,6 +104,6 @@ See [packaging/README.md](packaging/README.md) for reproducible `.deb`, `.rpm`, 
 
 <p align="center">
   <a href="https://github.com/daniel-penn/ranisim/tree/metrics">
-    <img src="https://raw.githubusercontent.com/daniel-penn/ranisim/metrics/downloads.svg" width="880" alt="Ranisim downloads over time">
+    <img src="https://raw.githubusercontent.com/daniel-penn/ranisim/refs/heads/metrics/downloads.svg" width="800" alt="Ranisim download history">
   </a>
 </p>
