@@ -121,11 +121,20 @@ final class WireRoute {
 		return null;
 	}
 
-	void draw(Graphics g) {
+	void draw(Canvas canvas, Graphics g) {
 		g.setColor(Color.BLACK);
 		GraphicsUtil.switchToWidth(g, Wire.WIDTH);
-		if (remainder != null) drawLine(g, remainder);
-		for (Wire wire : added) drawLine(g, wire);
+		WirePreview preview = new WirePreview();
+		if (remainder != null) {
+			drawLine(g, remainder);
+			preview.add(remainder);
+		}
+		for (int i = 0; i < added.size(); i++) {
+			Wire wire = segment(canvas, i);
+			drawLine(g, wire);
+			preview.add(wire);
+		}
+		preview.draw(g, circuit, removed);
 		if (!removed.isEmpty()) {
 			g.setColor(new Color(190, 55, 45));
 			if (g instanceof Graphics2D) {
@@ -138,7 +147,18 @@ final class WireRoute {
 		}
 	}
 
-	private static void drawLine(Graphics g, Wire wire) {
+	private Wire segment(Canvas canvas, int i) {
+		Wire wire = added.get(i);
+		if (i == 0 && removed.isEmpty()) {
+			wire = WiringTool.checkForRepairs(canvas, wire, points.get(0));
+		}
+		if (i == added.size() - 1) {
+			wire = WiringTool.checkForRepairs(canvas, wire, points.get(points.size() - 1));
+		}
+		return wire;
+	}
+
+	static void drawLine(Graphics g, Wire wire) {
 		Location a = wire.getEnd0();
 		Location b = wire.getEnd1();
 		g.drawLine(a.getX(), a.getY(), b.getX(), b.getY());
@@ -155,13 +175,7 @@ final class WireRoute {
 			else change.remove(wire);
 		}
 		for (int i = 0; i < added.size(); i++) {
-			Wire wire = added.get(i);
-			if (i == 0 && removed.isEmpty()) {
-				wire = WiringTool.checkForRepairs(canvas, wire, points.get(0));
-			}
-			if (i == added.size() - 1) {
-				wire = WiringTool.checkForRepairs(canvas, wire, points.get(points.size() - 1));
-			}
+			Wire wire = segment(canvas, i);
 			if (!circuit.contains(wire) || removed.contains(wire)) change.add(wire);
 		}
 		return change;

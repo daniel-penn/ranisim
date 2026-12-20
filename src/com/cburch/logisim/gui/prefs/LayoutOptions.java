@@ -5,11 +5,13 @@ package com.cburch.logisim.gui.prefs;
 
 import javax.swing.JPanel;
 
+import com.cburch.logisim.gui.generic.ChoiceControl;
 import com.cburch.logisim.circuit.RadixOption;
 import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.util.TableLayout;
 
 class LayoutOptions extends OptionsPanel {
+	private final ChoiceControl afterAddControl;
 	private PrefBoolean[] checks;
 	private PrefOptionList afterAdd;
 	private PrefOptionList radix1;
@@ -55,7 +57,8 @@ class LayoutOptions extends OptionsPanel {
 		
 		JPanel panel = new JPanel(new TableLayout(2));
 		panel.add(afterAdd.getJLabel());
-		panel.add(afterAdd.getJComboBox());
+		afterAddControl = new ChoiceControl(afterAdd.getJComboBox());
+		panel.add(afterAddControl);
 		panel.add(radix1.getJLabel());
 		panel.add(radix1.getJComboBox());
 		panel.add(radix2.getJLabel());
@@ -83,6 +86,8 @@ class LayoutOptions extends OptionsPanel {
 		for (int i = 0; i < checks.length; i++) {
 			checks[i].localeChanged();
 		}
+		afterAdd.localeChanged();
+		afterAddControl.refresh();
 		radix1.localeChanged();
 		radix2.localeChanged();
 	}

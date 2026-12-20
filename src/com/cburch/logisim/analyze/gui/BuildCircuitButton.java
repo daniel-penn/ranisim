@@ -18,6 +18,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
+import com.cburch.logisim.gui.generic.ChoiceControl;
 import com.cburch.logisim.analyze.model.AnalyzerModel;
 import com.cburch.logisim.analyze.model.Expression;
 import com.cburch.logisim.analyze.model.VariableList;
@@ -95,7 +96,8 @@ class BuildCircuitButton extends JButton {
 			  gc.gridy = 0;
 			gb.setConstraints(projectLabel, gc); add(projectLabel);
 			  gc.gridx = 1;
-			gb.setConstraints(project, gc); add(project);
+			ChoiceControl control = new ChoiceControl(project);
+			gb.setConstraints(control, gc); add(control);
 			  gc.gridy++;
 			  gc.gridx = 0;
 			gb.setConstraints(nameLabel, gc); add(nameLabel);

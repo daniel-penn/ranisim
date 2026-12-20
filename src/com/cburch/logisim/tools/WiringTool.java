@@ -128,34 +128,22 @@ public class WiringTool extends Tool {
 	public void draw(Canvas canvas, ComponentDrawContext context) {
 		Graphics g = context.getGraphics();
 		if (route != null) {
-			route.draw(g);
-		} else if (exists) {
-			Location e0 = start;
-			Location e1 = cur;
-			Wire shortenBefore = willShorten(start, cur);
-			if (shortenBefore != null) {
-				Wire shorten = getShortenResult(shortenBefore, start, cur);
-				if (shorten == null) {
-					return;
-				} else {
-					e0 = shorten.getEnd0();
-					e1 = shorten.getEnd1();
-				}
-			}
-			int x0 = e0.getX();
-			int y0 = e0.getY();
-			int x1 = e1.getX();
-			int y1 = e1.getY();
-
+			route.draw(canvas, g);
+		} else if (exists && !start.equals(cur)) {
 			g.setColor(Color.BLACK);
-			GraphicsUtil.switchToWidth(g, 3);
-			if (direction == HORIZONTAL) {
-				if (x0 != x1) g.drawLine(x0, y0, x1, y0);
-				if (y0 != y1) g.drawLine(x1, y0, x1, y1);
-			} else if (direction == VERTICAL) {
-				if (y0 != y1) g.drawLine(x0, y0, x0, y1);
-				if (x0 != x1) g.drawLine(x0, y1, x1, y1);
+			GraphicsUtil.switchToWidth(g, Wire.WIDTH);
+			Wire shorten = willShorten(start, cur);
+			if (shorten != null) {
+				Wire remaining = getShortenResult(shorten, start, cur);
+				if (remaining != null) WireRoute.drawLine(g, remaining);
+				return;
 			}
+			WirePreview preview = new WirePreview();
+			for (Wire wire : segments(canvas)) {
+				WireRoute.drawLine(g, wire);
+				preview.add(wire);
+			}
+			preview.draw(g, canvas.getCircuit(), Collections.emptySet());
 		} else if (AppPreferences.ADD_SHOW_GHOSTS.getBoolean() && inCanvas) {
 			g.setColor(Color.GRAY);
 			g.fillOval(cur.getX() - 2, cur.getY() - 2, 5, 5);
@@ -250,7 +238,7 @@ public class WiringTool extends Tool {
 			rect.add(start.getX(), start.getY());
 			rect.add(cur.getX(), cur.getY());
 			rect.add(curX, curY);
-			rect.grow(3, 3);
+			rect.grow(6, 6);
 	
 			cur = Location.create(curX, curY);
 			super.mouseDragged(canvas, g, e);
@@ -344,29 +332,9 @@ public class WiringTool extends Tool {
 			exists = false;
 			super.mouseReleased(canvas, g, e);
 	
-			ArrayList<Wire> ws = new ArrayList<Wire>(2);
-			if (cur.getY() == start.getY() || cur.getX() == start.getX()) {
-				Wire w = Wire.create(cur, start);
-				w = checkForRepairs(canvas, w, w.getEnd0());
-				w = checkForRepairs(canvas, w, w.getEnd1());
-				if (performShortening(canvas, start, cur)) {
-					return;
-				}
-				if (w.getLength() > 0) ws.add(w);
-			} else {
-				Location m;
-				if (direction == HORIZONTAL) {
-					m = Location.create(cur.getX(), start.getY());
-				} else {
-					m = Location.create(start.getX(), cur.getY());
-				}
-				Wire w0 = Wire.create(start, m);
-				Wire w1 = Wire.create(m, cur);
-				w0 = checkForRepairs(canvas, w0, start);
-				w1 = checkForRepairs(canvas, w1, cur);
-				if (w0.getLength() > 0) ws.add(w0);
-				if (w1.getLength() > 0) ws.add(w1);
-			}
+			if ((cur.getY() == start.getY() || cur.getX() == start.getX())
+					&& performShortening(canvas, start, cur)) return;
+			ArrayList<Wire> ws = segments(canvas);
 			if (ws.size() > 0) {
 				CircuitMutation mutation = new CircuitMutation(canvas.getCircuit());
 				mutation.addAll(ws);
@@ -380,6 +348,30 @@ public class WiringTool extends Tool {
 		}
 	}
 	
+	private ArrayList<Wire> segments(Canvas canvas) {
+		ArrayList<Wire> ws = new ArrayList<Wire>(2);
+		if (cur.getY() == start.getY() || cur.getX() == start.getX()) {
+			Wire w = Wire.create(cur, start);
+			w = checkForRepairs(canvas, w, w.getEnd0());
+			w = checkForRepairs(canvas, w, w.getEnd1());
+			if (w.getLength() > 0) ws.add(w);
+		} else {
+			Location m;
+			if (direction == HORIZONTAL) {
+				m = Location.create(cur.getX(), start.getY());
+			} else {
+				m = Location.create(start.getX(), cur.getY());
+			}
+			Wire w0 = Wire.create(start, m);
+			Wire w1 = Wire.create(m, cur);
+			w0 = checkForRepairs(canvas, w0, start);
+			w1 = checkForRepairs(canvas, w1, cur);
+			if (w0.getLength() > 0) ws.add(w0);
+			if (w1.getLength() > 0) ws.add(w1);
+		}
+		return ws;
+	}
+
 	static Wire checkForRepairs(Canvas canvas, Wire w, Location end) {
 		if (w.getLength() <= 10) return w; // don't repair a short wire to nothing
 		if (!canvas.getCircuit().getNonWires(end).isEmpty()) return w;
@@ -397,7 +389,6 @@ public class WiringTool extends Tool {
 				WireRepair repair = (WireRepair) comp.getFeature(WireRepair.class);
 				if (repair != null && repair.shouldRepairWire(new WireRepairData(w, cand))) {
 					w = Wire.create(w.getOtherEnd(end), cand);
-					canvas.repaint(end.getX() - 13, end.getY() - 13, 26, 26);
 					return w;
 				}
 			}

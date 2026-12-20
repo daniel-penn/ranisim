@@ -3,6 +3,8 @@
 
 package com.cburch.logisim.gui.main;
 
+import java.util.Map;
+
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.data.Attribute;
@@ -39,13 +41,19 @@ class AttrTableComponentModel extends AttributeSetTableModel {
 	@Override
 	public void setValueRequested(Attribute<Object> attr, Object value)
 			throws AttrTableSetException {
+		setValuesRequested(java.util.Collections.singletonMap(attr, value));
+	}
+
+	@Override
+	protected void setValuesRequested(Map<Attribute<Object>, Object> changes)
+			throws AttrTableSetException {
 		if (!proj.getLogisimFile().contains(circ)) {
 			String msg = Strings.get("cannotModifyCircuitError");
 			throw new AttrTableSetException(msg);
 		} else {
 			SetAttributeAction act = new SetAttributeAction(circ,
 					Strings.getter("changeAttributeAction"));
-			act.set(comp, attr, value);
+			changes.forEach((attr, value) -> act.set(comp, attr, value));
 			proj.doAction(act);
 		}
 	}

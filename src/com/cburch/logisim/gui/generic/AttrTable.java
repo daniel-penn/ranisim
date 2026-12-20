@@ -11,6 +11,8 @@ import java.awt.Font;
 import java.awt.Window;
 import java.awt.Dialog;
 import java.awt.Frame;
+import java.awt.event.MouseEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusListener;
@@ -26,12 +28,14 @@ import javax.swing.JPanel;
 import javax.swing.JComboBox;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.event.CellEditorListener;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.TableModelEvent;
 import javax.swing.event.TableModelListener;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableModel;
+import javax.swing.table.TableCellRenderer;
 
 import com.cburch.logisim.data.NumericComboBox;
 import com.cburch.logisim.util.JDialogOk;
@@ -42,6 +46,7 @@ import com.cburch.logisim.util.LocaleManager;
 import java.util.ArrayList;
 import java.util.EventObject;
 import java.util.LinkedList;
+import java.util.List;
 
 public class AttrTable extends JPanel implements LocaleListener {
 	private static final AttrTableModel NULL_ATTR_MODEL = new NullAttrModel();
@@ -384,6 +389,166 @@ public class AttrTable extends JPanel implements LocaleListener {
 
 	}
 
+	/** Click to invert. Hold and drag to copy the original value to a range. */
+	private class AttributeTable extends JTable {
+		private static final int HOLD_MS = 350;
+		private int anchor = -1;
+		private int target;
+		private long pressedAt;
+		private boolean copying;
+		private final Timer hold = new Timer(HOLD_MS, e -> beginCopy());
+
+		AttributeTable() {
+			super(AttrTable.this.tableModel);
+			hold.setRepeats(false);
+			setAutoscrolls(true);
+		}
+
+		private AttributeSetTableModel attributes() {
+			return AttrTable.this.tableModel.attrModel instanceof AttributeSetTableModel
+					? (AttributeSetTableModel) AttrTable.this.tableModel.attrModel : null;
+		}
+
+		private boolean toggle(int row, int col) {
+			return col == 1 && row >= 0 && row < getRowCount() && attributes() != null
+					&& attributes().toggleValues(row).size() == 2;
+		}
+
+		@Override
+		public Component prepareRenderer(TableCellRenderer renderer, int row, int col) {
+			boolean highlight = copying && row >= Math.min(anchor, target) && row <= Math.max(anchor, target)
+					&& toggle(row, col) && attributes().toggleValues(row).equals(attributes().toggleValues(anchor));
+			Component c = highlight
+					? renderer.getTableCellRendererComponent(this, getValueAt(row, col), true, false, row, col)
+					: super.prepareRenderer(renderer, row, col);
+			if (!(c instanceof JLabel)) return c;
+			JLabel label = (JLabel) c;
+			label.setIcon(null);
+			label.setToolTipText(null);
+			if (toggle(row, col)) {
+				AttributeSetTableModel model = attributes();
+				List<?> options = model.toggleValues(row);
+				Object value = model.rawValue(row);
+				boolean on = value instanceof Boolean ? Boolean.TRUE.equals(value) : options.indexOf(value) == 1;
+				label.setIcon(value == null ? ChoiceControl.Switch.MIXED
+						: on ? ChoiceControl.Switch.ON : ChoiceControl.Switch.OFF);
+				label.setToolTipText(model.getRow(row).getValue());
+			}
+			return label;
+		}
+
+		private void beginCopy() {
+			if (anchor >= 0 && attributes().rawValue(anchor) != null) {
+				copying = true;
+				repaint();
+			}
+		}
+
+		private void cancelGesture() {
+			hold.stop();
+			anchor = -1;
+			copying = false;
+			repaint();
+		}
+
+		@Override
+		public void tableChanged(TableModelEvent event) {
+			// JTable also calls this from its constructor.
+			if (hold != null && anchor >= 0) cancelGesture();
+			super.tableChanged(event);
+		}
+
+		@Override
+		protected void processFocusEvent(FocusEvent e) {
+			if (e.getID() == FocusEvent.FOCUS_LOST && anchor >= 0) cancelGesture();
+			super.processFocusEvent(e);
+		}
+
+		private void apply(int start, int end, boolean copy) {
+			AttributeSetTableModel model = attributes();
+			Object value = model.rawValue(start);
+			List<?> options = model.toggleValues(start);
+			if (!copy) value = options.get(options.indexOf(value) == 0 ? 1 : 0);
+			try {
+				model.setToggles(start, end, value);
+			} catch (AttrTableSetException ex) {
+				JOptionPane.showMessageDialog(parent, ex.getMessage(),
+						Strings.get("attributeChangeInvalidTitle"), JOptionPane.WARNING_MESSAGE);
+			}
+		}
+
+		private void updateTarget(MouseEvent e) {
+			if (!copying && e.getWhen() - pressedAt >= HOLD_MS) beginCopy();
+			if (!copying) return;
+			int row = rowAtPoint(e.getPoint());
+			if (row < 0) row = e.getY() < 0 ? 0 : getRowCount() - 1;
+			target = row;
+			scrollRectToVisible(getCellRect(row, 1, true));
+			repaint();
+		}
+
+		@Override
+		protected void processMouseEvent(MouseEvent e) {
+			int row = rowAtPoint(e.getPoint());
+			int col = columnAtPoint(e.getPoint());
+			if (e.getID() == MouseEvent.MOUSE_PRESSED && SwingUtilities.isLeftMouseButton(e)
+					&& isEnabled() && toggle(row, col)) {
+				if (isEditing() && !getCellEditor().stopCellEditing()) return;
+				if (!toggle(row, col)) return;
+				requestFocusInWindow();
+				changeSelection(row, col, false, false);
+				clearSelection();
+				anchor = target = row;
+				pressedAt = e.getWhen();
+				hold.restart();
+				repaint();
+				return;
+			}
+			if (anchor >= 0 && e.getID() == MouseEvent.MOUSE_RELEASED && SwingUtilities.isLeftMouseButton(e)) {
+				updateTarget(e);
+				int start = anchor;
+				boolean copy = copying;
+				cancelGesture();
+				if (copy || (row == start && col == 1)) apply(start, target, copy);
+				return;
+			}
+			super.processMouseEvent(e);
+		}
+
+		@Override
+		protected void processMouseMotionEvent(MouseEvent e) {
+			if (anchor >= 0 && e.getID() == MouseEvent.MOUSE_DRAGGED) {
+				updateTarget(e);
+				return;
+			}
+			super.processMouseMotionEvent(e);
+		}
+
+		@Override
+		protected void processKeyEvent(KeyEvent e) {
+			if (anchor >= 0 && e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+				cancelGesture();
+				e.consume();
+				return;
+			}
+			int row = getSelectionModel().getLeadSelectionIndex();
+			int col = getColumnModel().getSelectionModel().getLeadSelectionIndex();
+			if (!isEditing() && e.getID() == KeyEvent.KEY_PRESSED && e.getModifiersEx() == 0
+					&& (e.getKeyCode() == KeyEvent.VK_SPACE || e.getKeyCode() == KeyEvent.VK_ENTER)
+					&& toggle(row, col)) {
+				apply(row, row, false);
+				e.consume();
+				return;
+			}
+			super.processKeyEvent(e);
+		}
+
+		@Override
+		public boolean editCellAt(int row, int col, EventObject event) {
+			return !toggle(row, col) && super.editCellAt(row, col, event);
+		}
+	}
+
 	private Window parent;
 	private boolean titleEnabled;
 	private JLabel title;
@@ -400,7 +565,7 @@ public class AttrTable extends JPanel implements LocaleListener {
 		title.setHorizontalAlignment(SwingConstants.CENTER);
 		title.setVerticalAlignment(SwingConstants.CENTER);
 		tableModel = new TableModelAdapter(parent, NULL_ATTR_MODEL);
-		table = new JTable(tableModel);
+		table = new AttributeTable();
 		table.setDefaultEditor(Object.class, editor);
 		table.setTableHeader(null);
 		table.setRowHeight(20);

@@ -31,6 +31,11 @@ public abstract class Attribute<V> {
 		return disp.get();
 	}
 
+	/** The two underlying values for a toggle, or an empty list for other editors. */
+	public java.util.List<V> getToggleValues() {
+		return java.util.Collections.emptyList();
+	}
+
 	public java.awt.Component getCellEditor(Window source, V value) {
 		return getCellEditor(value);
 	}

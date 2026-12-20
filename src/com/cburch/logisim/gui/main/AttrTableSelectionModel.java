@@ -3,6 +3,8 @@
 
 package com.cburch.logisim.gui.main;
 
+import java.util.Map;
+
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.comp.Component;
@@ -77,17 +79,23 @@ class AttrTableSelectionModel extends AttributeSetTableModel
 	@Override
 	public void setValueRequested(Attribute<Object> attr, Object value)
 			throws AttrTableSetException {
+		setValuesRequested(java.util.Collections.singletonMap(attr, value));
+	}
+
+	@Override
+	protected void setValuesRequested(Map<Attribute<Object>, Object> changes)
+			throws AttrTableSetException {
 		Selection selection = frame.getCanvas().getSelection();
 		Circuit circuit = frame.getCanvas().getCircuit();
 		if (selection.isEmpty() && circuit != null) {
 			AttrTableCircuitModel circuitModel = new AttrTableCircuitModel(project, circuit);
-			circuitModel.setValueRequested(attr, value);
+			circuitModel.setValuesRequested(changes);
 		} else {
 			SetAttributeAction act = new SetAttributeAction(circuit,
 					Strings.getter("selectionAttributeAction"));
 			for (Component comp : selection.getComponents()) {
 				if (!(comp instanceof Wire)) {
-					act.set(comp, attr, value);
+					changes.forEach((attr, value) -> act.set(comp, attr, value));
 				}
 			}
 			project.doAction(act);

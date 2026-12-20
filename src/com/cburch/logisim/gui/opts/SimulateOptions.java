@@ -12,6 +12,7 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import com.cburch.logisim.gui.generic.ChoiceControl;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeEvent;
 import com.cburch.logisim.data.AttributeListener;
@@ -20,6 +21,7 @@ import com.cburch.logisim.file.Options;
 import com.cburch.logisim.util.TableLayout;
 
 class SimulateOptions extends OptionsPanel {
+	private final ChoiceControl gateControl;
 	private class MyListener implements ActionListener, AttributeListener {
 		public void actionPerformed(ActionEvent event) {
 			Object source = event.getSource();
@@ -107,7 +109,8 @@ class SimulateOptions extends OptionsPanel {
 		
 		JPanel gateUndefinedPanel = new JPanel();
 		gateUndefinedPanel.add(gateUndefinedLabel);
-		gateUndefinedPanel.add(gateUndefined);
+		gateControl = new ChoiceControl(gateUndefined);
+		gateUndefinedPanel.add(gateControl);
 		gateUndefined.addActionListener(myListener);
 		
 		simRandomness.addActionListener(myListener);
@@ -138,6 +141,7 @@ class SimulateOptions extends OptionsPanel {
 	public void localeChanged() {
 		simLimitLabel.setText(Strings.get("simulateLimit"));
 		gateUndefinedLabel.setText(Strings.get("gateUndefined"));
+		gateControl.refresh();
 		simRandomness.setText(Strings.get("simulateRandomness"));
 	}
 }

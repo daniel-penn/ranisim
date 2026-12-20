@@ -147,17 +147,22 @@ public class SelectTool extends Tool {
 		int dx = curDx;
 		int dy = curDy;
 		if (state == MOVING) {
-			canvas.getSelection().drawGhostsShifted(context, dx, dy);
+			WirePreview preview = new WirePreview();
+			canvas.getSelection().drawGhostsShifted(context, dx, dy, preview);
+			Set<Component> removed = canvas.getSelection().getComponents();
 
 			MoveGesture gesture = moveGesture;
 			if (gesture != null && drawConnections && (dx != 0 || dy != 0)) {
 				MoveResult result = gesture.findResult(dx, dy);
 				if (result != null) {
+					removed = new HashSet<>(removed);
+					removed.addAll(result.getReplacementMap().getRemovals());
 					Collection<Wire> wiresToAdd = result.getWiresToAdd();
 					Graphics g = context.getGraphics();
 					GraphicsUtil.switchToWidth(g, 3);
 					g.setColor(Color.GRAY);
 					for (Wire w : wiresToAdd) {
+						preview.add(w);
 						Location loc0 = w.getEnd0();
 						Location loc1 = w.getEnd1();
 						g.drawLine(loc0.getX(), loc0.getY(),
@@ -173,6 +178,8 @@ public class SelectTool extends Tool {
 					}
 				}
 			}
+			context.getGraphics().setColor(Color.GRAY);
+			preview.draw(context.getGraphics(), canvas.getCircuit(), removed);
 		} else if (state == RECT_SELECT) {
 			int left = start.getX();
 			int right = left + dx;

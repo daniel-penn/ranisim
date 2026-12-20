@@ -8,6 +8,10 @@ import java.awt.Window;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeEvent;
@@ -153,6 +157,33 @@ public abstract class AttributeSetTableModel
 
 	public AttrTableModelRow getRow(int rowIndex) {
 		return rows.get(rowIndex);
+	}
+
+	List<?> toggleValues(int index) {
+		AttrRow row = rows.get(index);
+		return row.isValueEditable() ? row.attr.getToggleValues() : Collections.emptyList();
+	}
+
+	Object rawValue(int index) {
+		return attrs.getValue(rows.get(index).attr);
+	}
+
+	void setToggles(int start, int end, Object value) throws AttrTableSetException {
+		Map<Attribute<Object>, Object> changes = new LinkedHashMap<>();
+		List<?> options = toggleValues(start);
+		for (int i = Math.min(start, end); i <= Math.max(start, end); i++) {
+			if (options.equals(toggleValues(i)) && !value.equals(rawValue(i))) {
+				changes.put(rows.get(i).attr, value);
+			}
+		}
+		if (!changes.isEmpty()) setValuesRequested(changes);
+	}
+
+	protected void setValuesRequested(Map<Attribute<Object>, Object> changes)
+			throws AttrTableSetException {
+		for (Map.Entry<Attribute<Object>, Object> change : changes.entrySet()) {
+			setValueRequested(change.getKey(), change.getValue());
+		}
 	}
 
 	protected abstract void setValueRequested(Attribute<Object> attr, Object value)

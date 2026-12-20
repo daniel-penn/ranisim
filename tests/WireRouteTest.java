@@ -1,3 +1,6 @@
+import java.awt.Graphics;
+import java.awt.image.BufferedImage;
+import com.cburch.logisim.comp.ComponentDrawContext;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.util.Arrays;
@@ -125,6 +128,34 @@ public class WireRouteTest {
 			expect(a,b,c,d,branch);
 			project.undoAction();
 
+			// A moving endpoint joins a wire, then passes through it without a junction.
+			for (boolean trace : new boolean[] { false, true }) {
+				start(wiring, 120, 60, trace);
+				move(120, 80);
+				expectDot(120, 80, true);
+				move(120, 100);
+				expectDot(120, 80, false);
+				expect(a,b,c,d,e,branch);
+				move(120, 80);
+				release();
+				if (canvas.getCircuit().getWires(Location.create(120, 80)).size() != 3)
+					throw new AssertionError("Junction missing after placement");
+				project.undoAction();
+
+				// A new horizontal segment passes through an existing endpoint.
+				start(wiring, 40, 90, trace);
+				move(100, 90);
+				expectDot(70, 90, true);
+				expectDot(100, 90, false);
+				key(KeyEvent.VK_ESCAPE);
+				expect(a,b,c,d,e,branch);
+			}
+			start(wiring, 180, 40, true);
+			move(280,40,280,100,220,100,220,40);
+			expectDot(220,40,true);
+			expectDot(280,40,false);
+			key(KeyEvent.VK_ESCAPE);
+
 			// A perpendicular crossing is not a junction or a retraction.
 			start(wiring, 120, 60, true);
 			move(120, 100, 150, 100);
@@ -165,6 +196,20 @@ public class WireRouteTest {
 		} finally {
 			canvas.closeCanvas();
 			project.getSimulator().shutDown();
+		}
+	}
+
+	private void expectDot(int x, int y, boolean expected) {
+		BufferedImage img = new BufferedImage(320, 180, BufferedImage.TYPE_INT_ARGB);
+		Graphics g = img.getGraphics();
+		try {
+			tool.draw(canvas, new ComponentDrawContext(canvas, canvas.getCircuit(),
+					project.getCircuitState(), g, g));
+			// Off the stroke of both the vertical and horizontal legs.
+			boolean dot = (img.getRGB(x + 2, y + 2) >>> 24) != 0;
+			if (dot != expected) throw new AssertionError("Junction preview at " + x + "," + y);
+		} finally {
+			g.dispose();
 		}
 	}
 

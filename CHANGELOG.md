@@ -2,6 +2,13 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-20 · Junction previews, toggles and undo history
+
+- Show junction dots while routing wires, including Shift routes, floating pastes and moves. Plain crossings stay unmarked. The preview does not change circuit connectivity.
+- Two-choice fields in the inspector now show a switch and their current value. Click to flip, or press Space or Enter on a focused value. Hold for 350 ms and drag up or down to copy the starting value to matching editable rows. Release to apply the highlighted range in one undo step. Escape cancels the drag.
+- Two-choice selectors in Preferences, simulation options and the analyzer also switch with one click. Longer lists still open as dropdowns.
+- Increased both project and drawing undo limits from 64 to 1,000 actions. History stays in memory. These changes preserve the Logisim 2.7.1 circuit format and simulation rules.
+
 ## 2026-12-20 · README and installation guide
 
 - Added a visual comparison of gate input entry, a shortcut reference and platform-specific installation instructions to the README. This documentation update leaves the editor, simulator and circuit format unchanged.

@@ -3,6 +3,8 @@
 
 package com.cburch.logisim.gui.main;
 
+import java.util.Map;
+
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.CircuitMutation;
 import com.cburch.logisim.data.Attribute;
@@ -28,12 +30,18 @@ public class AttrTableCircuitModel extends AttributeSetTableModel {
 	@Override
 	public void setValueRequested(Attribute<Object> attr, Object value)
 			throws AttrTableSetException {
+		setValuesRequested(java.util.Collections.singletonMap(attr, value));
+	}
+
+	@Override
+	protected void setValuesRequested(Map<Attribute<Object>, Object> changes)
+			throws AttrTableSetException {
 		if (!proj.getLogisimFile().contains(circ)) {
 			String msg = Strings.get("cannotModifyCircuitError");
 			throw new AttrTableSetException(msg);
 		} else {
 			CircuitMutation xn = new CircuitMutation(circ);
-			xn.setForCircuit(attr, value);
+			changes.forEach(xn::setForCircuit);
 			proj.doAction(xn.toAction(Strings.getter("changeCircuitAttrAction")));
 		}
 	}

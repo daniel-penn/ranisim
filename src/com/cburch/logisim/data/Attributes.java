@@ -207,6 +207,11 @@ public class Attributes {
 		}
 
 		@Override
+		public java.util.List<V> getToggleValues() {
+			return vals.length == 2 ? java.util.Arrays.asList(vals[0], vals[1]) : super.getToggleValues();
+		}
+
+		@Override
 		public java.awt.Component getCellEditor(Object value) {
 			JComboBox combo = new JComboBox(vals);
 			combo.setRenderer(new OptionComboRenderer<V>(this));
@@ -309,6 +314,11 @@ public class Attributes {
 			if (v > end) throw new NumberFormatException("integer too large");
 			return Integer.valueOf(v);
 		}
+		@Override
+		public java.util.List<Integer> getToggleValues() {
+			return end == start + 1 ? java.util.Arrays.asList(start, end) : super.getToggleValues();
+		}
+
 		@Override
 		public java.awt.Component getCellEditor(Integer value) {
 			if (end - start + 1 > 32) {

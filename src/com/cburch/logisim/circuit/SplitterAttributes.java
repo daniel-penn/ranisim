@@ -120,6 +120,11 @@ class SplitterAttributes extends AbstractAttributeSet {
 		}
 
 		@Override
+		public java.util.List<Integer> getToggleValues() {
+			return options.length == 2 ? java.util.Arrays.asList(0, 1) : super.getToggleValues();
+		}
+
+		@Override
 		public java.awt.Component getCellEditor(Integer value) {
 			int index = value.intValue();
 			javax.swing.JComboBox combo = new javax.swing.JComboBox(options);

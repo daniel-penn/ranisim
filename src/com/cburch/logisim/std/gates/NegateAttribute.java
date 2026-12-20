@@ -55,6 +55,11 @@ class NegateAttribute extends Attribute<Boolean> {
 	}
 	
 	@Override
+	public java.util.List<Boolean> getToggleValues() {
+		return BOOLEAN_ATTR.getToggleValues();
+	}
+
+	@Override
 	public java.awt.Component getCellEditor(Boolean value) {
 		return BOOLEAN_ATTR.getCellEditor(null, value);
 	}

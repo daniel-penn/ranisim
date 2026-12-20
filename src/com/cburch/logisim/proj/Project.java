@@ -34,7 +34,7 @@ import com.cburch.logisim.util.EventSourceWeakSupport;
 import com.cburch.logisim.util.JFileChoosers;
 
 public class Project {
-	private static final int MAX_UNDO_SIZE = 64;
+	private static final int MAX_UNDO_SIZE = 1000;
 
 	private static class ActionData {
 		CircuitState circuitState;

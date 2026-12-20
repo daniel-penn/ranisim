@@ -64,15 +64,23 @@ class AttrTableSelectionModel extends AttributeSetTableModel
 	@Override
 	public void setValueRequested(Attribute<Object> attr, Object value)
 			throws AttrTableSetException {
+		setValuesRequested(java.util.Collections.singletonMap(attr, value));
+	}
+
+	@Override
+	protected void setValuesRequested(Map<Attribute<Object>, Object> changes)
+			throws AttrTableSetException {
 		SelectionAttributes attrs = (SelectionAttributes) getAttributeSet();
 		HashMap<AttributeMapKey, Object> oldVals;
 		oldVals = new HashMap<AttributeMapKey, Object>();
 		HashMap<AttributeMapKey, Object> newVals;
 		newVals = new HashMap<AttributeMapKey, Object>();
 		for (Map.Entry<AttributeSet, CanvasObject> ent : attrs.entries()) {
-			AttributeMapKey key = new AttributeMapKey(attr, ent.getValue());
-			oldVals.put(key, ent.getKey().getValue(attr));
-			newVals.put(key, value);
+			changes.forEach((attr, value) -> {
+				AttributeMapKey key = new AttributeMapKey(attr, ent.getValue());
+				oldVals.put(key, ent.getKey().getValue(attr));
+				newVals.put(key, value);
+			});
 		}
 		CanvasModel model = canvas.getModel();
 		canvas.doAction(new ModelChangeAttributeAction(model, oldVals, newVals));

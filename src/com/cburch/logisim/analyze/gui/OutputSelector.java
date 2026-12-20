@@ -11,6 +11,7 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import com.cburch.logisim.gui.generic.ChoiceControl;
 import com.cburch.logisim.analyze.model.AnalyzerModel;
 import com.cburch.logisim.analyze.model.VariableList;
 import com.cburch.logisim.analyze.model.VariableListEvent;
@@ -107,7 +108,7 @@ class OutputSelector {
 	public JPanel createPanel() {
 		JPanel ret = new JPanel();
 		ret.add(label);
-		ret.add(select);
+		ret.add(new ChoiceControl(select));
 		return ret;
 	}
 	

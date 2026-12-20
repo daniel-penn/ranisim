@@ -19,6 +19,7 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import com.cburch.logisim.gui.generic.ChoiceControl;
 import com.cburch.logisim.analyze.model.AnalyzerModel;
 import com.cburch.logisim.analyze.model.OutputExpressions;
 import com.cburch.logisim.analyze.model.OutputExpressionsEvent;
@@ -136,10 +137,7 @@ class MinimizedTab extends AnalyzerTab {
 		JPanel buttons = new JPanel(new GridLayout(1, 1));
 		buttons.add(setAsExpr);
 		
-		JPanel formatPanel = new JPanel();
-		formatPanel.add(formatLabel);
-		formatPanel.add(formatChoice);
-		
+
 		GridBagLayout gb = new GridBagLayout();
 		GridBagConstraints gc = new GridBagConstraints();
 		setLayout(gb);
@@ -178,7 +176,8 @@ class MinimizedTab extends AnalyzerTab {
 		gb.setConstraints(label, gc); add(label);
 		gc.gridx = 1;
 		gc.fill = GridBagConstraints.VERTICAL;
-		gb.setConstraints(choice, gc); add(choice);
+		ChoiceControl control = new ChoiceControl(choice);
+		gb.setConstraints(control, gc); add(control);
 		gc.gridy++;
 		gc.insets = oldInsets;
 	}

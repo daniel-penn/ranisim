@@ -3,10 +3,15 @@
 
 package com.cburch.logisim.gui.main;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.gui.generic.AttributeSetTableModel;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.tools.Tool;
+import com.cburch.logisim.tools.key.KeyConfigurationEvent;
+import com.cburch.logisim.tools.key.KeyConfigurationResult;
 
 public class AttrTableToolModel extends AttributeSetTableModel {
 	Project proj;
@@ -30,5 +35,12 @@ public class AttrTableToolModel extends AttributeSetTableModel {
 	@Override
 	public void setValueRequested(Attribute<Object> attr, Object value) {
 		proj.doAction(ToolAttributeAction.create(tool, attr, value));
+	}
+
+	@Override
+	protected void setValuesRequested(Map<Attribute<Object>, Object> changes) {
+		KeyConfigurationEvent event = new KeyConfigurationEvent(0, tool.getAttributeSet(), null, null);
+		proj.doAction(ToolAttributeAction.create(new KeyConfigurationResult(event,
+				new LinkedHashMap<Attribute<?>, Object>(changes))));
 	}
 }

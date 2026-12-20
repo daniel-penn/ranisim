@@ -19,6 +19,7 @@ public class HistoryTest {
 			Canvas canvas = new Canvas(project);
 			try {
 				checkHistory(project, canvas.getSelection());
+				checkLimit(project);
 			} finally {
 				canvas.closeCanvas();
 				project.getSimulator().shutDown();
@@ -73,6 +74,33 @@ public class HistoryTest {
 		check(project.getRedoAction() == null && project.getLastAction() == null, "file change");
 		project.redoAction();
 		check(project.getCurrentCircuit().getNonWires().isEmpty(), "empty redo");
+	}
+
+	private static void checkLimit(Project project) {
+		int[] balance = new int[2];
+		com.cburch.draw.undo.UndoLog log = new com.cburch.draw.undo.UndoLog();
+		for (int i = 0; i < 1001; i++) {
+			project.doAction(new com.cburch.logisim.proj.Action() {
+				public String getName() { return "increment"; }
+				public void doIt(Project p) { balance[0]++; }
+				public void undo(Project p) { balance[0]--; }
+			});
+			log.doAction(new com.cburch.draw.undo.Action() {
+				public String getName() { return "increment"; }
+				public void doIt() { balance[1]++; }
+				public void undo() { balance[1]--; }
+			});
+		}
+		for (int i = 0; i < 1001; i++) {
+			project.undoAction();
+			log.undoAction();
+		}
+		check(balance[0] == 1 && balance[1] == 1, "exactly 1000 actions retained");
+		for (int i = 0; i < 1000; i++) {
+			project.redoAction();
+			log.redoAction();
+		}
+		check(balance[0] == 1001 && balance[1] == 1001, "redo full history");
 	}
 
 	private static void check(boolean success, String message) {

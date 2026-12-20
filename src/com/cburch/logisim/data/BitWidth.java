@@ -35,6 +35,11 @@ public class BitWidth implements Comparable<BitWidth> {
 		}
 
 		@Override
+		public java.util.List<BitWidth> getToggleValues() {
+			return choices.length == 2 ? java.util.Arrays.asList(choices[0], choices[1]) : super.getToggleValues();
+		}
+
+		@Override
 		public java.awt.Component getCellEditor(BitWidth value) {
 			NumericComboBox<BitWidth> combo = new NumericComboBox<BitWidth>(choices, value);
 			if (value != null && combo.getSelectedIndex() < 0) combo.addItem(value);

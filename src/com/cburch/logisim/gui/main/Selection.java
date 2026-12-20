@@ -26,6 +26,7 @@ import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.proj.ProjectEvent;
 import com.cburch.logisim.proj.ProjectListener;
 import com.cburch.logisim.tools.CustomHandles;
+import com.cburch.logisim.tools.WirePreview;
 
 public class Selection extends SelectionBase {
 	public static class Event {
@@ -295,8 +296,10 @@ public class Selection extends SelectionBase {
 
 		Color floatingColor = (hasFloatingConflict() || hasFloatingNegativeBounds())
 				? new Color(220, 64, 64) : Color.GRAY;
+		WirePreview preview = lifted.isEmpty() ? null : new WirePreview();
 		for (Component c : lifted) {
 			if (!hidden.contains(c)) {
+				preview.add(c, 0, 0);
 				Location loc = c.getLocation();
 	
 				Graphics g_new = g.create();
@@ -323,16 +326,27 @@ public class Selection extends SelectionBase {
 		}
 
 		context.setGraphics(g);
+		if (preview != null) {
+			Color saved = g.getColor();
+			g.setColor(floatingColor);
+			preview.draw(g, context.getCircuit(), hidden);
+			g.setColor(saved);
+		}
+	}
+
+	public void drawGhostsShifted(ComponentDrawContext context, int dx, int dy) {
+		drawGhostsShifted(context, dx, dy, new WirePreview());
 	}
 
 	public void drawGhostsShifted(ComponentDrawContext context,
-			int dx, int dy) {
+			int dx, int dy, WirePreview preview) {
 		if (shouldSnap()) {
 			dx = Canvas.snapXToGrid(dx);
 			dy = Canvas.snapYToGrid(dy);
 		}
 		Graphics g = context.getGraphics();
 		for (Component comp : unionSet) {
+			preview.add(comp, dx, dy);
 			AttributeSet attrs = comp.getAttributeSet();
 			Location loc = comp.getLocation();
 			int x = loc.getX() + dx;

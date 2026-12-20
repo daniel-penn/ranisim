@@ -8,7 +8,7 @@ import java.util.LinkedList;
 import com.cburch.logisim.util.EventSourceWeakSupport;
 
 public class UndoLog {
-	private static final int MAX_UNDO_SIZE = 64;
+	private static final int MAX_UNDO_SIZE = 1000;
 
 	private EventSourceWeakSupport<UndoLogListener> listeners;
 	private LinkedList<Action> undoLog;
@@ -86,7 +86,7 @@ public class UndoLog {
 				}
 				act = joined;
 			}
-			while (undoLog.size() > MAX_UNDO_SIZE) {
+			if (undoLog.size() >= MAX_UNDO_SIZE) {
 				undoLog.removeFirst();
 			}
 		}
