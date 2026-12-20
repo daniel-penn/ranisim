@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 276" width="880" height="276">
+  <title>Two interpretations of the number two</title>
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.1" fill="#404e6b"/>
+    </pattern>
+    <g id="gate" stroke="currentColor" stroke-width="4">
+      <path d="M98 0h58" fill="none"/>
+      <circle cx="157" r="5" fill="#111829"/>
+      <path d="M0-66h49a66 66 0 0 1 0 132H0Z" fill="#1e2a40"/>
+    </g>
+    <path id="leg" d="M0 0h80" stroke="currentColor" stroke-width="2.5"/>
+    <g id="five">
+      <use href="#leg"/><use href="#leg" y="6"/><use href="#leg" y="12"/>
+      <use href="#leg" y="18"/><use href="#leg" y="24"/>
+    </g>
+  </defs>
+  <rect width="880" height="276" rx="16" fill="#101727"/>
+  <rect width="880" height="276" rx="16" fill="url(#dots)"/>
+  <path d="M440 25v226" stroke="#495571" stroke-dasharray="4 5"/>
+  <g font-family="ui-monospace,Consolas,monospace" text-anchor="middle" font-weight="bold">
+    <g fill="#d7e1ef" font-size="20" letter-spacing="1.5">
+      <text x="220" y="37">LOGISIM 2.7.1</text>
+      <text x="660" y="37">RANISIM</text>
+    </g>
+    <g color="#ff8c83" fill="#ff8c83" transform="translate(180 137)">
+      <use href="#five" x="-80" y="-57"/><use href="#five" x="-80" y="-27"/>
+      <use href="#five" x="-80" y="3"/><use href="#five" x="-80" y="33"/>
+      <use href="#gate"/>
+      <text x="40" y="112" font-size="27">20 inputs</text>
+    </g>
+    <g color="#62edb4" fill="#62edb4" transform="translate(620 137)">
+      <path d="M-80-33H0M-80 33H0" stroke="currentColor" stroke-width="4"/>
+      <use href="#gate"/>
+      <text x="40" y="112" font-size="27">2 inputs</text>
+    </g>
+  </g>
+</svg>

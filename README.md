@@ -1,76 +1,150 @@
-# Ranisim
+<p align="center">
+  <img src="src/resources/logisim/img/ranisim-header.png" width="454" alt="Ranisim — a graphical tool for designing and simulating logic circuits">
+</p>
 
-Ranisim is a UI-focused fork of Carl Burch’s Logisim 2.7.1. This branch keeps the original circuit format and simulator. See the [cumulative changelog](CHANGELOG.md) for all changes since classic Logisim. The JAR includes the source, help and [GPL license](scripts/data/COPYING.TXT).
+<h1 align="center">Ranisim</h1>
 
-## Build and test on Linux
+<p align="center">
+  <a href="#installation"><strong>Installation</strong></a> &nbsp; · &nbsp;
+  <a href="#shortcuts"><strong>Shortcuts</strong></a> &nbsp; · &nbsp;
+  <a href="CHANGELOG.md"><strong>Changelog</strong></a>
+</p>
 
-Use Python 3 and a JDK supporting `javac --release 8`. The build was tested with OpenJDK 25. From the repository root run
+Ranisim is a backwards-compatible fork of Carl Burch’s **Logisim 2.7.1**. It keeps the original simulator and `.circ` file format while fixing the little things that get in the way of drawing a circuit.
+
+Take the AND gate. You’ve got five inputs. You want two. You click the input count and press <kbd>2</kbd>.
+
+How many inputs do you get?
+
+<p align="center">
+  <img src="docs/readme/gates.svg" width="880" alt="Pressing 2 in the input field can give an AND gate 20 inputs in Logisim 2.7.1. Ranisim gives it 2.">
+</p>
+
+Classic Logisim can jump straight to **20**. Ranisim accepts exactly what you type. Multi-input gates in new projects start at **two** with the bundled template. Old files that omit the count still open with five, and custom templates keep their settings.
+
+## Core features
+
+- **Draw wires around corners.** Hold <kbd>Shift</kbd> and drag through as many bends as you like. Trace back to retract, even from the end of an existing wire. Release Shift to finish with a single elbow. One undo covers the whole route.
+- **Paste under the pointer.** <kbd>Ctrl</kbd>+<kbd>V</kbd> previews the group on the grid. Rotate it with <kbd>R</kbd>, wires included. Click or press <kbd>Enter</kbd> to place it, or <kbd>Esc</kbd> to cancel.
+- **Move one square at a time.** Arrow keys detach a preview from the mouse for precise placement. On an existing selection, hold <kbd>Shift</kbd> while nudging to leave unselected wires behind.
+- **Give any component its own key.** [Assign a shortcut](#shortcuts) to a gate, tool or subcircuit. It stays put when you rearrange the toolbar.
+- **Zoom where you’re pointing.** Pinch or hold <kbd>Ctrl</kbd> and scroll. Drag with the middle mouse button to pan without switching tools.
+- **Check a bus at a glance.** Poke a wire to see its width beside the live value, or select it to see the width in the inspector.
+- **Set gate inputs and data bits.** Type `16` for sixteen inputs or <kbd>Alt</kbd>+<kbd>8</kbd> for eight bits. The pending value stays visible until you confirm or cancel. Changing data width preserves input inversions.
+- **Redo with <kbd>Ctrl</kbd>+<kbd>Y</kbd>.** Copying leaves undo and redo history intact. Canceling a paste leaves the circuit unchanged.
+
+<details>
+<summary><strong>More editing and save fixes</strong></summary>
+
+- A preview follows the pointer as you rotate it. Only the arrow keys detach it. If you paste with the pointer outside the canvas, the preview starts in the center of the view.
+- In the inspector, type a number and press Enter or Tab, or pick a value from the dropdown. On the canvas, Backspace edits a pending number, Enter applies it in one undo step and Esc cancels. There’s no typing timeout.
+- Moving the pointer over the canvas leaves keyboard focus in the field you’re editing. The layout and appearance editors keep independent zoom levels.
+- Ranisim finishes writing a temporary file before replacing the previous save. Saving preserves the selection and leaves a floating paste unplaced.
+- Canceling Quit keeps all project windows open. Image export checks the final filenames for conflicts before writing, even for a batch of circuits.
+
+</details>
+
+## Installation
+
+You’ll need a **desktop Java runtime, version 8 or newer**. Check [GitHub Releases](https://github.com/daniel-penn/ranisim/releases) for installers and the standalone JAR. Until the first release is published, [build from source](#build-from-source).
+
+### Windows
+
+Run `Ranisim-2.7.1-Setup.exe`, then press the **Windows key**, type **Ranisim** and press **Enter**. Setup offers a desktop shortcut and an optional association for `.circ` files.
+
+### Linux
+
+Open a terminal in the directory containing the downloaded package. Run the command for your distribution.
+
+**Debian, Ubuntu and Linux Mint** (amd64)
 
 ```sh
-python3 -B scripts/create-jar.py
-tests/run.sh
+sudo apt install ./ranisim_2.7.1-1_amd64.deb
+```
+
+**Fedora** (x86_64)
+
+```sh
+sudo dnf install ./ranisim-2.7.1-1.fc45.x86_64.rpm
+```
+
+Both packages install the **Ranisim** app and icon. Press <kbd>Meta</kbd> and search for **Ranisim** in your application launcher, or run `ranisim` from a terminal.
+
+### macOS and other platforms
+
+Run the standalone JAR from its download directory. This also works on Windows and Linux.
+
+```sh
 java -jar ranisim-2.7.1.jar
 ```
 
-To also verify the generated circuit with stock Logisim, build `logisim-2.7.1.jar` from the `classic-2.7.1` branch and supply both JARs to the tests.
+## Shortcuts
+
+Try giving the AND gate its own key.
+
+1. Open **Preferences → Shortcuts** and search for **AND Gate**.
+2. Double-click its row, press <kbd>A</kbd> and click **Assign**.
+3. Return to the canvas and press <kbd>A</kbd>. An AND gate appears under the pointer, ready to place.
+
+If a key is taken, **Reassign** moves it to the new action. **Clear** removes a binding and **Reset** restores its default. Changes apply immediately and stay in your local preferences. Component shortcuts use the active project’s loaded libraries. Subcircuit shortcuts match by name.
+
+<details>
+<summary><strong>Default keyboard and mouse controls</strong></summary>
+
+Use <kbd>Cmd</kbd> for menu shortcuts on macOS. You can also customize mouse and wheel modifiers in **Preferences → Shortcuts**.
+
+| Control | Action |
+| --- | --- |
+| <kbd>R</kbd> / <kbd>Shift</kbd>+<kbd>R</kbd> | Rotate clockwise / counterclockwise. Placed parts turn individually. A floating group turns as a unit. |
+| Arrow keys / <kbd>Shift</kbd> + arrows | Move one square. Plain arrows respect the keep-connected preference. Shift leaves unselected wires behind. |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd> / <kbd>Ctrl</kbd>+<kbd>D</kbd> | Paste / duplicate. |
+| <kbd>Enter</kbd> or left click | Place the preview. |
+| <kbd>Esc</kbd> | Cancel the current edit or gesture, or return to the Edit tool. |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Undo / redo. |
+| <kbd>Delete</kbd> or <kbd>Backspace</kbd> | Remove the selection in Edit or Select, or remove a circuit in the project tree. |
+| <kbd>Shift</kbd> + drag while wiring | Trace or retract a route. Dashed red sections will be removed. |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd> + drag | Start a multi-bend wire on empty canvas with the Edit tool. |
+| <kbd>Backspace</kbd> while tracing | Retract the last leg of the wire. |
+| Middle-button drag | Pan in any direction. |
+| <kbd>Shift</kbd> + scroll or wheel tilt | Pan horizontally. Left and right arrows also pan when the active tool leaves them free. |
+| <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>−</kbd> | Zoom in / out. Equals and keypad plus and minus also work with Ctrl. |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>0</kbd> | Return to 100% zoom. |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd> | Toggle the grid. |
+| <kbd>Ctrl</kbd>+<kbd>1</kbd> through <kbd>9</kbd>, then <kbd>Ctrl</kbd>+<kbd>0</kbd> | Select toolbar tools one through ten. |
+
+</details>
+
+## Build from source
+
+On Linux, install Git, Python 3 and a JDK that supports `javac --release 8`. The build has been tested with OpenJDK 25.
+
+```sh
+git clone https://github.com/daniel-penn/ranisim.git
+cd ranisim
+python3 -B scripts/create-jar.py
+java -jar ranisim-2.7.1.jar
+```
+
+For native pinch gestures on Linux under X11 or XWayland, install a C compiler, JDK headers and the libxcb development files including XInput before building. Pinch also works on systems that translate it to Ctrl+scroll. Support varies by device and desktop.
+
+<details>
+<summary><strong>Run the regression and compatibility tests</strong></summary>
+
+Run `tests/run.sh` from the repository root after building. To also check that original Logisim can open a circuit generated by Ranisim, build the classic JAR and run the suite with both versions.
 
 ```sh
 scripts/build-logisim.sh
 tests/run.sh ranisim-2.7.1.jar logisim-2.7.1.jar
 ```
 
-## Design notes and assets
-
-- [UX backlog](docs/Ranisim-UX.md) ([HTML view](docs/Ranisim-UX.html))
-- [Logisim artwork catalog](docs/logisim-logos.html) and [contact sheet](docs/logisim-logos.png)
-
-## Customize shortcuts
-
-Open **Preferences → Shortcuts**. Search for an action or key, or choose **Components and tools** to browse parts by library. Double-click a row, press a key combination and click **Assign**. **Reassign** transfers an occupied key. **Clear** removes one binding. **Reset** restores its default. **Reset all** also clears component shortcuts.
-
-For example, bind **AND Gate** to **A**. With the layout focused, press **A** to start placement. Move the preview with the pointer or arrows, rotate with **R** and press **Enter** or click to place. The shortcut uses the active project's tool and requires its library to be loaded. Subcircuit bindings apply by circuit name across projects.
-
-Changes apply immediately and persist in application preferences. The controls below show the defaults.
-
-## Keyboard and gesture controls
-
-| Input | Effect |
-| --- | --- |
-| Arrows / Shift+arrows | Move one grid square. Hold Shift to leave unselected wires in place. |
-| R / Shift+R | Rotate clockwise / counterclockwise. Floating groups rotate as a unit. |
-| Escape | Cancel active wire/selection drag, floating paste/duplicate, text/poke caret, or return to Edit tool |
-| Enter or left click | Confirm a keyboard-positioned component, floating paste, duplicate, or pending numeric entry |
-| Middle-button drag | Pan the layout or appearance canvas. |
-| Ctrl+G | Toggle the active grid. |
-| Ctrl+Shift+0 | Reset the active editor to 100% zoom. |
-| Ctrl+scroll | Zoom around the pointer. |
-| Pinch | Zoom around two touchscreen contacts or the touchpad cursor. |
-
-Use Command for menu shortcuts on macOS. The layout and appearance editors keep independent zoom levels. Zooming out stops at the canvas origin.
-
-Native Linux pinch uses XInput2 on X11 or XWayland, with touch events from XI 2.2 or touchpad pinch events from XI 2.4. The optional bridge builds for the host architecture with a C compiler, JDK headers and libxcb development files including xinput. The JAR also accepts pinch gestures delivered as Ctrl+wheel events without the bridge. Device and compositor support varies.
-
-## Drawing through multiple bends
-
-In the Edit tool, start on a port or wire. To start on blank canvas use Alt+Shift or select the Wiring tool. **Shift-drag** along the grid and turn wherever you want. Release Shift to keep the route up to the current tip and drag a normal one-elbow wire from there. Press Shift again to resume tracing.
-
-Trace back to retract a new route, or start at an existing endpoint and follow the sections you want to remove. Dashed red marks removal. Turn away to extend the wire in a new direction. Backspace steps back one leg. Escape cancels. Release to apply everything in one undoable edit.
-
-## Editor changes
-
-- New projects using the bundled template start multi-input gates at two inputs. In existing circuits a missing input count still means five. Saved tool settings and custom templates keep their values.
-- Type an input count or bit width and press Enter or Tab, or choose from the dropdown. Escape cancels. Changing data width preserves input inversions.
-- Press R to turn a part clockwise or Shift+R to turn it counterclockwise before or after placement. Placed parts rotate individually. Arrow keys detach the placement preview from the pointer; adjust it as often as needed before confirming, while R/Shift+R rotate without detaching.
-- Zoom in with Ctrl+= or Ctrl+plus and out with Ctrl+minus. Keypad plus and minus work too. On macOS use the platform menu modifier. The layout and appearance editors keep separate zoom levels.
-- Poke a wire or select it to read its connected width. An unresolved or conflicting connection shows “Unknown width”. The inspector leaves mixed widths blank.
-- Ctrl+0 selects the tenth tool. Delete and Backspace share the project tree’s removal action.
-- Redo undone edits with Ctrl+Y (Cmd+Y on macOS).
-- Pan horizontally with Shift+mouse wheel, horizontal tilt wheel, or Left/Right arrow keys when the active tool leaves them free.
-- Hovering over the canvas no longer steals focus from text fields or the inspector.
-- **Ctrl+V** starts a snapped floating paste preview under the pointer or viewport center; **Copy** never alters undo or redo history.
-- Type multi-digit attribute numbers (such as `16` inputs or `Alt+8` bits) without a timeout race; press **Enter** to apply in one undo step or **Escape** to cancel.
-- Saves stage to a sibling temporary file before atomic replacement, propagate XML errors safely, and never partially close windows when **Quit** is canceled.
+</details>
 
 ## Packaging
 
-See [packaging/README.md](packaging/README.md) for reproducible `.deb`, `.rpm`, and Windows NSIS installer build scripts and clean-uninstall instructions.
+The [packaging guide](packaging/README.md) covers building the Windows NSIS installer, Debian package and RPM from the compiled JAR, along with uninstall instructions.
+
+The JAR includes the source code, built-in help and [GNU GPL license](scripts/data/COPYING.TXT).
+
+---
+
+[UX backlog](docs/Ranisim-UX.md) · [Artwork catalog](docs/logisim-logos.html) · [Icon contact sheet](docs/logisim-logos.png)

@@ -2,6 +2,10 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-20 · README and installation guide
+
+- Added a visual comparison of gate input entry, a shortcut reference and platform-specific installation instructions to the README. This documentation update leaves the editor, simulator and circuit format unchanged.
+
 ## 2026-12-18 · Installer builds and fresh checkouts
 
 - Fixed Windows setup command quoting and silent installation. The optional circuit file association now preserves the previous handler and restores it on uninstall if Ranisim still owns it.
