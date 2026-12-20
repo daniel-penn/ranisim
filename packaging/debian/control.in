@@ -6,7 +6,7 @@ Architecture: @ARCH@
 Maintainer: Ranisim Contributors <ranisim-maintainers@users.noreply.github.com>
 Depends: default-jre | java8-runtime | java11-runtime | java17-runtime | java21-runtime | java-runtime
 Recommends: desktop-file-utils, shared-mime-info
-Homepage: http://www.cburch.com/logisim/
+Homepage: https://github.com/daniel-penn/ranisim
 Description: Graphical tool for designing and simulating digital logic circuits
  Ranisim is a UI-focused fork of Logisim 2.7.1 that preserves classic .circ
  circuit compatibility and simulation semantics while improving keyboard,

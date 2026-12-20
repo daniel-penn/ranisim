@@ -69,6 +69,8 @@ trap cleanup EXIT
 mkdir -p "$STAGE_DIR"
 cp "$JAR_PATH" "$STAGE_DIR/ranisim.jar"
 cp "$ROOT_DIR/www/root/logisim.ico" "$STAGE_DIR/logisim.ico"
+cp "$SCRIPT_DIR/wizard.bmp" "$STAGE_DIR/wizard.bmp"
+cp "$SCRIPT_DIR/welcome-header.bmp" "$STAGE_DIR/welcome-header.bmp"
 cp "$SCRIPT_DIR/ranisim-launcher.vbs" "$SCRIPT_DIR/ranisim.cmd" "$STAGE_DIR/"
 cp "$ROOT_DIR/scripts/data/COPYING.TXT" "$STAGE_DIR/COPYING.TXT"
 cp "$ROOT_DIR/README.md" "$STAGE_DIR/README.md"

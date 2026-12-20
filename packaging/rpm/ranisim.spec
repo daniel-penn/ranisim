@@ -11,7 +11,7 @@ Release:        %{ranisim_release}%{?dist}
 Summary:        Graphical tool for designing and simulating digital logic circuits
 
 License:        GPL-2.0-or-later
-URL:            http://www.cburch.com/logisim/
+URL:            https://github.com/daniel-penn/ranisim
 Source0:        ranisim-%{version}.tar.gz
 
 %if 0%{?ranisim_noarch}

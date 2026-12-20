@@ -3,7 +3,7 @@
   !define PRODUCT_VERSION "1.0.0"
 !endif
 !define PRODUCT_PUBLISHER "Ranisim Contributors"
-!define PRODUCT_URL "http://www.cburch.com/logisim/"
+!define PRODUCT_URL "https://github.com/daniel-penn/ranisim"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}"
 !define PROGID "Ranisim.Circuit"
 
@@ -27,7 +27,14 @@ RequestExecutionLevel admin
 !define MUI_ABORTWARNING
 !define MUI_ICON "logisim.ico"
 !define MUI_UNICON "logisim.ico"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "wizard.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "wizard.bmp"
 
+ReserveFile "welcome-header.bmp"
+
+!define MUI_WELCOMEPAGE_TEXT "Setup will guide you through the installation of ${PRODUCT_NAME} ${PRODUCT_VERSION}.$\r$\n$\r$\nClick Next to continue."
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeShow
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE WelcomeLeave
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "COPYING.TXT"
 !insertmacro MUI_PAGE_COMPONENTS
@@ -44,6 +51,8 @@ RequestExecutionLevel admin
 !insertmacro MUI_LANGUAGE "English"
 
 Var JavaFound
+Var WelcomeHeader
+Var WelcomeHeaderImage
 
 Function CheckJavaRuntime
   StrCpy $JavaFound "0"
@@ -107,6 +116,8 @@ Function CheckJavaRegistryKeys
 FunctionEnd
 
 Function .onInit
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\welcome-header.bmp" "welcome-header.bmp"
   ${If} ${RunningX64}
     SetRegView 64
     ReadRegStr $0 HKLM "Software\${PRODUCT_NAME}" "InstallDir"
@@ -124,6 +135,19 @@ Function .onInit
     Abort
   continue_setup:
   ${EndIf}
+FunctionEnd
+
+Function WelcomeShow
+  ${NSD_CreateBitmap} 120u 84u 180u 100u ""
+  Pop $WelcomeHeader
+  ${NSD_SetStretchedImage} $WelcomeHeader "$PLUGINSDIR\welcome-header.bmp" $WelcomeHeaderImage
+  ; Keep the Welcome text label behind the header bitmap so repaints never clip it.
+  System::Call 'user32::SetWindowPos(p $mui.WelcomePage.Text, p 1, i 0, i 0, i 0, i 0, i 0x0013)'
+  System::Call 'user32::SetWindowPos(p $WelcomeHeader, p 0, i 0, i 0, i 0, i 0, i 0x0013)'
+FunctionEnd
+
+Function WelcomeLeave
+  ${NSD_FreeImage} $WelcomeHeaderImage
 FunctionEnd
 
 Section "${PRODUCT_NAME} ${PRODUCT_VERSION} (Required)" SecCore
@@ -169,7 +193,7 @@ Section "Desktop Shortcut" SecDesktop
     "$SYSDIR\wscript.exe" '"$INSTDIR\ranisim-launcher.vbs"' "$INSTDIR\logisim.ico" 0
 SectionEnd
 
-Section /o "Associate .circ circuit files" SecAssoc
+Section /o "Associate .circ files" SecAssoc
   ReadRegStr $0 HKCR ".circ" ""
   ${If} $0 != "${PROGID}"
     WriteRegStr HKLM "Software\${PRODUCT_NAME}" "PreviousCirc" "$0"
