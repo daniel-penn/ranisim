@@ -178,6 +178,15 @@ public class ZoomControl extends JPanel {
 		getActionMap().put("zoomOut", new ZoomAction(false));
 	}
 
+	public void setEditorScale(double scale) {
+		EditorScale.font(spinner, scale);
+		if (spinner.getEditor() instanceof JSpinner.DefaultEditor) {
+			EditorScale.font(((JSpinner.DefaultEditor) spinner.getEditor()).getTextField(), scale);
+		}
+		int size = (int) Math.ceil(15 * scale);
+		grid.setPreferredSize(new Dimension(size, size));
+	}
+
 	private class ZoomAction extends AbstractAction {
 		private final boolean zoomIn;
 

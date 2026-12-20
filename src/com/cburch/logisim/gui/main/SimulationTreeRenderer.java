@@ -70,6 +70,7 @@ public class SimulationTreeRenderer extends DefaultTreeCellRenderer {
 				}
 			}
 		}
+		com.cburch.logisim.gui.generic.EditorScale.treeLabel(tree, this);
 		return ret;
 	}
 }

@@ -27,6 +27,11 @@ class ToolbarButton extends JComponent implements MouseListener {
 		setToolTipText("");
 	}
 	
+	Dimension logicalSize() {
+		double scale = toolbar.getEditorScale();
+		return new Dimension((int) Math.round(getWidth() / scale), (int) Math.round(getHeight() / scale));
+	}
+
 	public ToolbarItem getItem() {
 		return item;
 	}
@@ -34,9 +39,9 @@ class ToolbarButton extends JComponent implements MouseListener {
 	@Override
 	public Dimension getPreferredSize() {
 		Dimension dim = item.getDimension(toolbar.getOrientation());
-		dim.width += 2 * BORDER;
-		dim.height += 2 * BORDER;
-		return dim;
+		double scale = toolbar.getEditorScale();
+		return new Dimension((int) Math.ceil((dim.width + 2 * BORDER) * scale),
+				(int) Math.ceil((dim.height + 2 * BORDER) * scale));
 	}
 
 	@Override
@@ -45,7 +50,19 @@ class ToolbarButton extends JComponent implements MouseListener {
 	}
 	
 	@Override
-	public void paintComponent(Graphics g) {
+	public void paintComponent(Graphics graphics) {
+		java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();
+		double scale = toolbar.getEditorScale();
+		g.scale(scale, scale);
+		if (scale != 1) {
+			g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+					java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		}
+		paintButton(g);
+		g.dispose();
+	}
+
+	private void paintButton(Graphics g) {
 		if (toolbar.getPressed() == this) {
 			Dimension dim = item.getDimension(toolbar.getOrientation());
 			Color defaultColor = g.getColor();

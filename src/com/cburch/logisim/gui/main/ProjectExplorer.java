@@ -278,6 +278,7 @@ public class ProjectExplorer extends JTree implements LocaleListener {
 					((JLabel) ret).setText(text);
 				}
 			}
+			com.cburch.logisim.gui.generic.EditorScale.treeLabel(tree, this);
 			return ret;
 		}
 	}

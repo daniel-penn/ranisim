@@ -23,6 +23,20 @@ public class Toolbar extends JPanel {
 		}
 	}
 
+	private double editorScale = 1;
+
+	public void setEditorScale(double scale) {
+		if (scale == editorScale) return;
+		editorScale = scale;
+		subpanel.invalidate();
+		revalidate();
+		repaint();
+	}
+
+	double getEditorScale() {
+		return editorScale;
+	}
+
 	private ToolbarModel model;
 	private JPanel subpanel;
 	private Object orientation;

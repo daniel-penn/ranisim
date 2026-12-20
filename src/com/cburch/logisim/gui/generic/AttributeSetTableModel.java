@@ -168,12 +168,25 @@ public abstract class AttributeSetTableModel
 		return attrs.getValue(rows.get(index).attr);
 	}
 
-	void setToggles(int start, int end, Object value) throws AttrTableSetException {
-		Map<Attribute<Object>, Object> changes = new LinkedHashMap<>();
+	void toggleRange(int start, int end) throws AttrTableSetException {
 		List<?> options = toggleValues(start);
-		for (int i = Math.min(start, end); i <= Math.max(start, end); i++) {
-			if (options.equals(toggleValues(i)) && !value.equals(rawValue(i))) {
-				changes.put(rows.get(i).attr, value);
+		// Boolean options are ordered Yes, No. Other switches show the second choice as on.
+		Object on = options.contains(Boolean.TRUE) ? Boolean.TRUE : options.get(1);
+		Object off = options.get(1 - options.indexOf(on));
+		int first = Math.min(start, end);
+		int last = Math.max(start, end);
+		Object target = off;
+		for (int i = first; i <= last; i++) {
+			// A null value means the selected components disagree on this attribute.
+			if (options.equals(toggleValues(i)) && !on.equals(rawValue(i))) {
+				target = on;
+				break;
+			}
+		}
+		Map<Attribute<Object>, Object> changes = new LinkedHashMap<>();
+		for (int i = first; i <= last; i++) {
+			if (options.equals(toggleValues(i)) && !target.equals(rawValue(i))) {
+				changes.put(rows.get(i).attr, target);
 			}
 		}
 		if (!changes.isEmpty()) setValuesRequested(changes);

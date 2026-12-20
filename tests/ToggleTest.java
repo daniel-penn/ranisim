@@ -17,6 +17,7 @@ import com.cburch.logisim.file.Loader;
 import com.cburch.logisim.file.LogisimFile;
 import com.cburch.logisim.gui.generic.AttrTable;
 import com.cburch.logisim.gui.generic.ChoiceControl;
+import com.cburch.logisim.gui.generic.EditorScale;
 import com.cburch.logisim.proj.Action;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.std.gates.Gates;
@@ -39,6 +40,10 @@ public class ToggleTest {
 		AddTool tool = (AddTool) new Gates().getTool("AND Gate");
 		ComponentFactory factory = tool.getFactory();
 		AttributeSet attrs = factory.createAttributeSet();
+		@SuppressWarnings("unchecked")
+		com.cburch.logisim.data.Attribute<Integer> inputs =
+				(com.cburch.logisim.data.Attribute<Integer>) attrs.getAttribute("inputs");
+		attrs.setValue(inputs, 8);
 		Component gate = factory.createComponent(Location.create(150, 100), attrs);
 		CircuitMutation change = new CircuitMutation(project.getCurrentCircuit());
 		change.add(gate);
@@ -70,14 +75,22 @@ public class ToggleTest {
 		check(project.getLastAction() == first && negated(attrs, 0) && !negated(attrs, 3), "one undo");
 		project.redoAction();
 		check(negated(attrs, 3), "redo");
-		press(table, row + 4);
-		drag(table, row + 1);
-		release(table, row + 1, 600);
-		for (int i = 0; i < 5; i++) check(negated(attrs, i) == (i == 0), "paint false upwards");
-		Action last = project.getLastAction();
-		press(table, row + 1);
-		release(table, row + 4, 600);
-		check(project.getLastAction() == last, "no-op leaves history alone");
+		int fontSize = table.getFont().getSize();
+		double large = EditorScale.forScreen(new java.awt.Rectangle(3840, 2160));
+		EditorScale.apply(panel, large);
+		check(table.getRowHeight() == 40 && table.getFont().getSize() == 2 * fontSize, "4K sizing");
+		// Start on No in a mixed range, then repeat over all eight inputs.
+		for (boolean expected : new boolean[] {true, false, true}) {
+			press(table, row + 7);
+			drag(table, row);
+			release(table, row, 600);
+			for (int i = 0; i < 8; i++) check(negated(attrs, i) == expected, "uniform range");
+		}
+		project.undoAction();
+		for (int i = 0; i < 8; i++) check(!negated(attrs, i), "undo eight together");
+
+		EditorScale.apply(panel, EditorScale.forScreen(new java.awt.Rectangle(1920, 1080)));
+		check(table.getRowHeight() == 20 && table.getFont().getSize() == fontSize, "restore 1080p sizing");
 
 		AddTool not = (AddTool) new Gates().getTool("NOT Gate");
 		panel.setAttrTableModel(new AttrTableToolModel(project, not));
@@ -139,7 +152,7 @@ public class ToggleTest {
 	private static void mouse(JTable table, int row, int id, long time) {
 		table.dispatchEvent(new MouseEvent(table, id, time,
 				id == MouseEvent.MOUSE_RELEASED ? 0 : MouseEvent.BUTTON1_DOWN_MASK,
-				180, row * 20 + 10, 1, false,
+				180, row * table.getRowHeight() + table.getRowHeight() / 2, 1, false,
 				id == MouseEvent.MOUSE_DRAGGED ? MouseEvent.NOBUTTON : MouseEvent.BUTTON1));
 	}
 

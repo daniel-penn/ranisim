@@ -2,6 +2,11 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-20 · Group toggles and large displays
+
+- Hold a switch for 350 ms and drag across matching rows. Release to turn the range on if any value is off or mixed, or turn it off if every value is on. This replaces copying the first switch. One undo restores the previous values.
+- Scale editor controls, sidebar text, icons and rows with the display’s logical resolution, up to twice their original size at 4K. The draggable sidebar keeps its chosen width percentage. Circuit zoom, simulation and the file format are unchanged.
+
 ## 2026-12-20 · Junction previews, toggles and undo history
 
 - Removed redundant hover boxes from inspector switches. Only clipped values show a tooltip.

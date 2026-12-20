@@ -313,6 +313,9 @@ public class AttrTable extends JPanel implements LocaleListener {
 				if (currentEditor != null) currentEditor.transferFocus();
 
 				Component editor = row.getEditor(parent);
+				if (editor instanceof JComboBox || editor instanceof JTextField) {
+					editor.setFont(table.getFont());
+				}
 				if (editor instanceof JComboBox) {
 					JComboBox<?> box = (JComboBox<?>) editor;
 					box.addActionListener(this);
@@ -389,14 +392,14 @@ public class AttrTable extends JPanel implements LocaleListener {
 
 	}
 
-	/** Click to invert. Hold and drag to copy the original value to a range. */
+	/** Click to invert. Hold and drag to toggle a range together. */
 	private class AttributeTable extends JTable {
 		private static final int HOLD_MS = 350;
 		private int anchor = -1;
 		private int target;
 		private long pressedAt;
-		private boolean copying;
-		private final Timer hold = new Timer(HOLD_MS, e -> beginCopy());
+		private boolean selectingRange;
+		private final Timer hold = new Timer(HOLD_MS, e -> beginRange());
 
 		AttributeTable() {
 			super(AttrTable.this.tableModel);
@@ -416,7 +419,7 @@ public class AttrTable extends JPanel implements LocaleListener {
 
 		@Override
 		public Component prepareRenderer(TableCellRenderer renderer, int row, int col) {
-			boolean highlight = copying && row >= Math.min(anchor, target) && row <= Math.max(anchor, target)
+			boolean highlight = selectingRange && row >= Math.min(anchor, target) && row <= Math.max(anchor, target)
 					&& toggle(row, col) && attributes().toggleValues(row).equals(attributes().toggleValues(anchor));
 			Component c = highlight
 					? renderer.getTableCellRendererComponent(this, getValueAt(row, col), true, false, row, col)
@@ -430,8 +433,8 @@ public class AttrTable extends JPanel implements LocaleListener {
 				List<?> options = model.toggleValues(row);
 				Object value = model.rawValue(row);
 				boolean on = value instanceof Boolean ? Boolean.TRUE.equals(value) : options.indexOf(value) == 1;
-				label.setIcon(value == null ? ChoiceControl.Switch.MIXED
-						: on ? ChoiceControl.Switch.ON : ChoiceControl.Switch.OFF);
+				label.setIcon(EditorScale.icon(value == null ? ChoiceControl.Switch.MIXED
+						: on ? ChoiceControl.Switch.ON : ChoiceControl.Switch.OFF, editorScale));
 				if (label.getPreferredSize().width > getCellRect(row, col, false).width) {
 					label.setToolTipText(label.getText());
 				}
@@ -439,9 +442,9 @@ public class AttrTable extends JPanel implements LocaleListener {
 			return label;
 		}
 
-		private void beginCopy() {
-			if (anchor >= 0 && attributes().rawValue(anchor) != null) {
-				copying = true;
+		private void beginRange() {
+			if (anchor >= 0) {
+				selectingRange = true;
 				repaint();
 			}
 		}
@@ -449,7 +452,7 @@ public class AttrTable extends JPanel implements LocaleListener {
 		private void cancelGesture() {
 			hold.stop();
 			anchor = -1;
-			copying = false;
+			selectingRange = false;
 			repaint();
 		}
 
@@ -466,13 +469,9 @@ public class AttrTable extends JPanel implements LocaleListener {
 			super.processFocusEvent(e);
 		}
 
-		private void apply(int start, int end, boolean copy) {
-			AttributeSetTableModel model = attributes();
-			Object value = model.rawValue(start);
-			List<?> options = model.toggleValues(start);
-			if (!copy) value = options.get(options.indexOf(value) == 0 ? 1 : 0);
+		private void apply(int start, int end) {
 			try {
-				model.setToggles(start, end, value);
+				attributes().toggleRange(start, end);
 			} catch (AttrTableSetException ex) {
 				JOptionPane.showMessageDialog(parent, ex.getMessage(),
 						Strings.get("attributeChangeInvalidTitle"), JOptionPane.WARNING_MESSAGE);
@@ -480,8 +479,8 @@ public class AttrTable extends JPanel implements LocaleListener {
 		}
 
 		private void updateTarget(MouseEvent e) {
-			if (!copying && e.getWhen() - pressedAt >= HOLD_MS) beginCopy();
-			if (!copying) return;
+			if (!selectingRange && e.getWhen() - pressedAt >= HOLD_MS) beginRange();
+			if (!selectingRange) return;
 			int row = rowAtPoint(e.getPoint());
 			if (row < 0) row = e.getY() < 0 ? 0 : getRowCount() - 1;
 			target = row;
@@ -509,9 +508,9 @@ public class AttrTable extends JPanel implements LocaleListener {
 			if (anchor >= 0 && e.getID() == MouseEvent.MOUSE_RELEASED && SwingUtilities.isLeftMouseButton(e)) {
 				updateTarget(e);
 				int start = anchor;
-				boolean copy = copying;
+				boolean range = selectingRange;
 				cancelGesture();
-				if (copy || (row == start && col == 1)) apply(start, target, copy);
+				if (range || (row == start && col == 1)) apply(start, target);
 				return;
 			}
 			super.processMouseEvent(e);
@@ -538,7 +537,7 @@ public class AttrTable extends JPanel implements LocaleListener {
 			if (!isEditing() && e.getID() == KeyEvent.KEY_PRESSED && e.getModifiersEx() == 0
 					&& (e.getKeyCode() == KeyEvent.VK_SPACE || e.getKeyCode() == KeyEvent.VK_ENTER)
 					&& toggle(row, col)) {
-				apply(row, row, false);
+				apply(row, row);
 				e.consume();
 				return;
 			}
@@ -549,6 +548,16 @@ public class AttrTable extends JPanel implements LocaleListener {
 		public boolean editCellAt(int row, int col, EventObject event) {
 			return !toggle(row, col) && super.editCellAt(row, col, event);
 		}
+	}
+
+	private double editorScale = 1;
+
+	public void setEditorScale(double scale) {
+		editorScale = scale;
+		EditorScale.font(table, scale);
+		EditorScale.font(title, scale);
+		table.setRowHeight((int) Math.ceil(20 * scale));
+		if (table.isEditing()) table.getEditorComponent().setFont(table.getFont());
 	}
 
 	private Window parent;

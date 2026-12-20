@@ -20,7 +20,8 @@ public class ToolbarSeparator implements ToolbarItem {
 	}
 	
 	public void paintIcon(Component destination, Graphics g) {
-		Dimension dim = destination.getSize();
+		Dimension dim = destination instanceof ToolbarButton
+				? ((ToolbarButton) destination).logicalSize() : destination.getSize();
 		g.setColor(Color.GRAY);
 		int x = 0;
 		int y = 0;

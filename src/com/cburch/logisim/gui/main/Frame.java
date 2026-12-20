@@ -41,6 +41,7 @@ import com.cburch.logisim.gui.appear.AppearanceView;
 import com.cburch.logisim.gui.generic.AttrTable;
 import com.cburch.logisim.gui.generic.AttrTableModel;
 import com.cburch.logisim.gui.generic.BasicZoomModel;
+import com.cburch.logisim.gui.generic.EditorScale;
 import com.cburch.logisim.gui.generic.CanvasPane;
 import com.cburch.logisim.gui.generic.CardPanel;
 import com.cburch.logisim.gui.generic.LFrame;
@@ -273,8 +274,30 @@ public class Frame extends LFrame implements LocaleListener {
 		((MenuListener.EnabledListener) projectToolbarModel).menuEnableChanged(menuListener);
 
 		LocaleManager.addLocaleListener(this);
+		addPropertyChangeListener("graphicsConfiguration", e -> updateEditorScale());
+		addComponentListener(new java.awt.event.ComponentAdapter() {
+			@Override public void componentMoved(java.awt.event.ComponentEvent event) {
+				updateEditorScale();
+			}
+		});
+		updateEditorScale();
 	}
-	
+
+	private double editorScale = 1;
+
+	private void updateEditorScale() {
+		GraphicsConfiguration config = getGraphicsConfiguration();
+		if (config == null) return;
+		double scale = EditorScale.forScreen(config.getBounds());
+		if (scale == editorScale) return;
+		editorScale = scale;
+		toolbar.setEditorScale(scale);
+		EditorScale.apply(leftRegion, scale);
+		EditorScale.apply(menubar, scale);
+		revalidate();
+		repaint();
+	}
+
 	private void placeToolbar() {
 		String loc = AppPreferences.TOOLBAR_PLACEMENT.get();
 		Container contents = getContentPane();
