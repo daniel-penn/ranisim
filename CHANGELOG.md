@@ -5,6 +5,7 @@ This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN 
 ## 2026-12-20 · README and installation guide
 
 - Added a visual comparison of gate input entry, a shortcut reference and platform-specific installation instructions to the README. This documentation update leaves the editor, simulator and circuit format unchanged.
+- Restored the original README introduction, feature descriptions and packaging instructions while keeping the new layout and installation guide.
 
 ## 2026-12-18 · Installer builds and fresh checkouts
 
