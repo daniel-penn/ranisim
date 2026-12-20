@@ -1,38 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 276" width="880" height="276">
-  <title>Two interpretations of the number two</title>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="880" height="316" viewBox="0 0 880 316" font-family="Arial, Liberation Sans, sans-serif" font-size="13" fill="#222">
+  <title>Pressing 2 in Number Of Inputs</title>
+  <desc>Logisim 2.7.1 gives the AND gate 20 inputs. Ranisim gives it 2.</desc>
   <defs>
-    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
-      <circle cx="8" cy="8" r="1.1" fill="#404e6b"/>
+    <pattern id="grid" patternUnits="userSpaceOnUse" width="10" height="10" x="9" y="4">
+      <rect width="1" height="1" fill="#777"/>
     </pattern>
-    <g id="gate" stroke="currentColor" stroke-width="4">
-      <path d="M98 0h58" fill="none"/>
-      <circle cx="157" r="5" fill="#111829"/>
-      <path d="M0-66h49a66 66 0 0 1 0 132H0Z" fill="#1e2a40"/>
+    <g id="editor">
+      <rect x=".5" y=".5" width="435" height="315" fill="#eee" stroke="#999"/>
+      <path d="M1 1h434v23H1z" fill="#fafafa"/>
+      <path d="M1 24.5h434" stroke="#b0b0b0"/>
+      <!-- The editor's own toolbar at its native pixel size. -->
+      <image x="2" y="25" width="224" height="28" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOAAAAAcCAIAAAD3HyTUAAAD1UlEQVR4Xu2bMU/cMBSArSsLYmBFN9x+v4D1NoaKrXSCoStbB1iQUH8CMyvMIN3AUCF1YkFi6dCh6l/gJiSQGNyXvMZ5ebFjx75Elvo+RafEfn5n5z7ZiWmVJqwEITOUYblc1hdR8NyCkEytlwgqZEgtFgjarOqBCCoMhAha8K2ElwoZIIIWiKDZ4hc0RL6QmJz3CkTQbPEICrVXXz7ef/3c7V+goBCTp6MiqJXNzU38ZRlbW1s8NBiW6ujoiEc0KYLwzCUo2AmOmjAr+GW8tAkKqoZ3dDKZ8CIfXkGx593wNn1YV57FYsGLEtje3q6WvQYPDw8pXYWGZ2dnkAc+vXnq6tEEVUM6Op1OQdDz83Ne0UmIoPQXauMdvgt6Q0yqxGzRzRkuQYHn5+e9vb24L7q9vaVD7ta0rhhTUDWMo8fHx5OS/f19XtdJuKDXv693vu+oJwUHnMAllnuHbwVawZyHaTEnJoTC6ITQ/O7uDm8yr+5Jh6C6dDT6K1Q1iRpQUx43vqAbGx8wWA3gKNoJwDzK6zoJFPSfRj/JUSnlHb4VTHvw64DmhMvEhEi6pt2CAhcXF3H5b25uaFeB19dX7DCLrAdgBKWjUkRQCtYarIUM3ZxBEewcD41id3d3VS3xfR9DAwUt5k5qZ3lAIRrG2/gomn8q/G7njJbe3FID05See/EK+vj4GJ6N0e6qrnrLwhqCqtJI89qOlygoFuKnJYuvo9omqFqfo/P5HD5hcR9OUD594kEKeTM31ua0EG8Xb+bD3E/GogRqf5QEZvYKqqM6ibi6yhwtFMEzOoOarSXlEJRtPGGkubSiHYKqsqM8uidmTYfXIxQUnkebIV2IoFbGF/T9/d0vKJaaeRRP6KFKg3kWX0d1S1DaMx7dh8PDQ/pWhILiih9IoKCuJf7pz1MvO5GiuSzxhLe3N/8Sb0rNJNoW9L712hQybF0JSk90mpoI6DgnoKC9VvlAQeUliRH9knRyckK7irTtXLkExYq2l+mCmt5gE50sKD56spKBBNWyzURY1zYTLOs6bptJuR2NExTBc2xiSuKAJ872jlLEe1K4oC68w3dB74NJlZgtujmjQ9CUjfrT01M65PiNelUt9N12YqTrC6xgz7CVThB0YtvyNIKGP4aGCOqFt+nDuvKM8KfOl5cXXNmju6rW+6fOtqPpgq6akyivC4M+d1oLWVUHXkH/T9r/WGQ2m8GMoHr+1hSW8PLykkc0KYLwbHxBDbxudETQbPEIGkiEoFkhgmaLCFoggmaLCCpkDapVsJT/dizkR62XCCpkSG1VyhIvCAPxF1JMOy3CqTzMAAAAAElFTkSuQmCC"/>
+      <rect x="232.5" y="53.5" width="202" height="261" fill="white" stroke="#7a8a99"/>
+      <rect x="233" y="54" width="201" height="260" fill="url(#grid)"/>
+      <text x="116" y="69" text-anchor="middle" font-weight="bold" font-size="14">AND Gate</text>
+      <rect x="2" y="75" width="228" height="180" fill="white"/>
+      <rect x="2" y="135" width="228" height="20" fill="#b8cfe5"/>
+      <path d="M1.5 75.5v180h229V75.5z M116.5 75v180 M2 95.5h228 M2 115.5h228 M2 135.5h228
+               M2 155.5h228 M2 175.5h228 M2 195.5h228 M2 215.5h228 M2 235.5h228"
+            fill="none" stroke="#7a8a99" shape-rendering="crispEdges"/>
+      <text x="4" y="90">Facing</text>           <text x="120" y="90">East</text>
+      <text x="4" y="110">Data Bits</text>       <text x="120" y="110">1</text>
+      <text x="4" y="130">Gate Size</text>       <text x="120" y="130">Medium</text>
+      <text x="4" y="150">Number Of Inputs</text>
+      <text x="4" y="170">Output Value</text>    <text x="120" y="170">0/1</text>
+      <text x="4" y="190">Label</text>
+      <text x="4" y="210">Label Font</text>      <text x="120" y="210" font-size="12">SansSerif Plain 12</text>
+      <text x="4" y="230">Negate 1 (Top)</text>  <text x="120" y="230">No</text>
+      <text x="120" y="250">No</text>
+      <path d="M1 294.5h230 M201.5 295v20 M216.5 295v20 M202 304.5h14" stroke="#7a8a99"/>
+      <path d="M206 301l3-3 3 3z M206 308l3 3 3-3z" fill="#7a8a99"/>
+      <text x="197" y="310" font-weight="bold" text-anchor="end" font-size="12">100%</text>
     </g>
-    <path id="leg" d="M0 0h80" stroke="currentColor" stroke-width="2.5"/>
-    <g id="five">
-      <use href="#leg"/><use href="#leg" y="6"/><use href="#leg" y="12"/>
-      <use href="#leg" y="18"/><use href="#leg" y="24"/>
+    <!-- PainterShaped.paintAnd uses a 50-unit body for both input counts. -->
+    <circle id="port" r="2" fill="#2828ff"/>
+    <g id="and">
+      <path d="M25 -25H1V25H25A25 25 0 0 0 25 -25" fill="none" stroke="black" stroke-width="2"/>
+      <use xlink:href="#port" x="50"/>
+    </g>
+    <g id="ten">
+      <use xlink:href="#port" y="10"/> <use xlink:href="#port" y="20"/>
+      <use xlink:href="#port" y="30"/> <use xlink:href="#port" y="40"/>
+      <use xlink:href="#port" y="50"/> <use xlink:href="#port" y="60"/>
+      <use xlink:href="#port" y="70"/> <use xlink:href="#port" y="80"/>
+      <use xlink:href="#port" y="90"/> <use xlink:href="#port" y="100"/>
     </g>
   </defs>
-  <rect width="880" height="276" rx="16" fill="#101727"/>
-  <rect width="880" height="276" rx="16" fill="url(#dots)"/>
-  <path d="M440 25v226" stroke="#495571" stroke-dasharray="4 5"/>
-  <g font-family="ui-monospace,Consolas,monospace" text-anchor="middle" font-weight="bold">
-    <g fill="#d7e1ef" font-size="20" letter-spacing="1.5">
-      <text x="220" y="37">LOGISIM 2.7.1</text>
-      <text x="660" y="37">RANISIM</text>
+  <g>
+    <use xlink:href="#editor"/>
+    <text x="218" y="18" text-anchor="middle" font-size="15" font-weight="bold">Logisim 2.7.1</text>
+    <text x="120" y="150" font-weight="bold">20</text>
+    <rect x="2" y="256" width="228" height="38" fill="white"/>
+    <path d="M1.5 255v39 M116.5 255v39 M230.5 255v39 M2 275.5h228" stroke="#7a8a99"/>
+    <text x="4" y="250">Negate 2</text>
+    <text x="4" y="270">Negate 3</text> <text x="120" y="270">No</text>
+    <text x="4" y="290">Negate 4</text> <text x="120" y="290">No</text>
+    <g transform="translate(309.5 184.5)">
+      <use xlink:href="#and"/>
+      <path d="M1 -105V105" stroke="black" stroke-width="2"/>
+      <use xlink:href="#ten"/>
+      <use xlink:href="#ten" transform="scale(1 -1)"/>
     </g>
-    <g color="#ff8c83" fill="#ff8c83" transform="translate(180 137)">
-      <use href="#five" x="-80" y="-57"/><use href="#five" x="-80" y="-27"/>
-      <use href="#five" x="-80" y="3"/><use href="#five" x="-80" y="33"/>
-      <use href="#gate"/>
-      <text x="40" y="112" font-size="27">20 inputs</text>
-    </g>
-    <g color="#62edb4" fill="#62edb4" transform="translate(620 137)">
-      <path d="M-80-33H0M-80 33H0" stroke="currentColor" stroke-width="4"/>
-      <use href="#gate"/>
-      <text x="40" y="112" font-size="27">2 inputs</text>
+  </g>
+  <g transform="translate(444 0)">
+    <use xlink:href="#editor"/>
+    <text x="218" y="18" text-anchor="middle" font-size="15" font-weight="bold">Ranisim</text>
+    <text x="120" y="150" font-weight="bold">2</text>
+    <text x="4" y="250" font-size="12">Negate 2 (Bottom)</text>
+    <g transform="translate(309.5 184.5)">
+      <use xlink:href="#and"/>
+      <use xlink:href="#port" y="-20"/>
+      <use xlink:href="#port" y="20"/>
     </g>
   </g>
 </svg>
