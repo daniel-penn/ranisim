@@ -5,6 +5,7 @@
 <h1 align="center">Ranisim</h1>
 
 <p align="center">
+  <a href="#gallery"><strong>Gallery</strong></a> &nbsp; · &nbsp;
   <a href="#installation"><strong>Installation</strong></a> &nbsp; · &nbsp;
   <a href="#navigation-and-shortcuts"><strong>Shortcuts</strong></a> &nbsp; · &nbsp;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
@@ -49,6 +50,31 @@ Ranisim is a backwards-compatible, UX-focused fork of Carl Burch’s Logisim 2.7
 - <kbd>Ctrl+0</kbd> now selects the 10th tool (instead of the 11th????).
 - Hovering over the canvas no longer steals focus from text fields or the inspector.
 - Editor controls, menus, sidebar text, icons and rows scale automatically on large displays (up to 2× at 4K) without changing circuit zoom.
+
+## Gallery
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/readme/gallery-wiring.png" width="430" alt="Multi-bend wire routing with live junctions"><br>
+      <strong>Multi-bend wiring &amp; junctions</strong>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/readme/gallery-shortcuts.png" width="430" alt="Preferences Shortcuts editor with search and filters"><br>
+      <strong>Customizable shortcuts</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/readme/gallery-toggles.png" width="430" alt="Inspector toggle switches and drag-to-bulk-toggle selection"><br>
+      <strong>Inspector toggles &amp; bulk drag-toggling</strong>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/readme/gallery-paste.png" width="430" alt="Snapped floating paste and rotation"><br>
+      <strong>Floating paste &amp; rotation</strong>
+    </td>
+  </tr>
+</table>
 
 ## Installation
 
