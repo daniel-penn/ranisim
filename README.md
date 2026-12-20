@@ -7,7 +7,6 @@
 <p align="center">
   <a href="#gallery"><strong>Gallery</strong></a> &nbsp; · &nbsp;
   <a href="#installation"><strong>Installation</strong></a> &nbsp; · &nbsp;
-  <a href="#navigation-and-shortcuts"><strong>Shortcuts</strong></a> &nbsp; · &nbsp;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
 </p>
 
