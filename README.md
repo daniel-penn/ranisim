@@ -16,7 +16,7 @@ Ranisim is a backwards-compatible, UX-focused fork of Carl Burch’s Logisim 2.7
 
 ### Editing and wiring
 
-- Hold <kbd>Shift</kbd> while dragging a wire to draw as many bends in one go. Trace back to retract it, even from the end of an existing wire.
+- Press <kbd>Shift</kbd> while dragging a wire to draw multiple bends in one go or trace back to retract them.
 - Wire junction dots preview live while routing wires.
 - <kbd>Ctrl+V</kbd> starts a snapped floating paste preview under the pointer or viewport center.
 - Move selected parts with the arrow keys. Hold <kbd>Shift</kbd> to leave unselected wires behind.
