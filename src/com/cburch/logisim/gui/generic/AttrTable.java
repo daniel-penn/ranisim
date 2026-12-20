@@ -432,7 +432,9 @@ public class AttrTable extends JPanel implements LocaleListener {
 				boolean on = value instanceof Boolean ? Boolean.TRUE.equals(value) : options.indexOf(value) == 1;
 				label.setIcon(value == null ? ChoiceControl.Switch.MIXED
 						: on ? ChoiceControl.Switch.ON : ChoiceControl.Switch.OFF);
-				label.setToolTipText(model.getRow(row).getValue());
+				if (label.getPreferredSize().width > getCellRect(row, col, false).width) {
+					label.setToolTipText(label.getText());
+				}
 			}
 			return label;
 		}

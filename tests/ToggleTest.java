@@ -50,6 +50,12 @@ public class ToggleTest {
 		table.doLayout();
 		int row = attrs.getAttributes().indexOf(attrs.getAttribute("negate0"));
 		check(row >= 0 && hasSwitch(table, row), "toggle displayed");
+		MouseEvent hover = new MouseEvent(table, MouseEvent.MOUSE_MOVED, 0, 0,
+				145, row * 20 + 10, 0, false);
+		check(table.getToolTipText(hover) == null, "no duplicate hover label");
+		table.getColumnModel().getColumn(1).setWidth(35);
+		check(table.getValueAt(row, 1).equals(table.getToolTipText(hover)), "clipped label still readable");
+		table.doLayout();
 		check(!hasSwitch(table, 0), "ordinary selector unaffected");
 		press(table, row);
 		release(table, row, 80);
