@@ -290,13 +290,14 @@ shutil.copyfile(get_svn_dir('CHANGELOG.md'), build_path(temp_dir, 'CHANGELOG.md'
 os.mkdir(build_path(temp_dir, 'META-INF'))
 with open(build_path(temp_dir, 'META-INF/MANIFEST.MF'), 'w') as manifest:
 	manifest.write('Main-Class: com.cburch.logisim.Main\n')
+	manifest.write('Implementation-Version: ' + version + '\n')
 	if os.path.isfile(os.path.join(temp_dir, 'native', 'gestures.so')):
 		manifest.write('Enable-Native-Access: ALL-UNNAMED\n')
 # and now create the JAR
 os.chdir(temp_dir)
 files_to_include = os.listdir('.')
 files_to_include.remove('META-INF')
-jar_filename = 'ranisim-' + version + '.jar'
+jar_filename = 'ranisim.jar'
 jar_pathname = build_path(dest_dir, jar_filename, cygwin=False)
 system(jar_exec, 'fcm', jar_pathname, 'META-INF/MANIFEST.MF', *files_to_include)
 

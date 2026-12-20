@@ -4,10 +4,10 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT_DIR=$(cd "$SCRIPT_DIR/../.." && pwd)
 
-VERSION="2.7.1"
+VERSION="1.0.0"
 RELEASE="1"
 ARCH="auto"
-JAR_PATH="$ROOT_DIR/ranisim-$VERSION.jar"
+JAR_PATH="$ROOT_DIR/ranisim.jar"
 OUT_DIR="$ROOT_DIR/dist"
 STAGE_DIR=""
 STAGE_ONLY=0
@@ -17,9 +17,9 @@ usage() {
 Usage: packaging/debian/build-deb.sh [OPTIONS]
 
 Options:
-  --jar PATH         Path to ranisim-<version>.jar (default: ranisim-2.7.1.jar)
+  --jar PATH         Path to ranisim.jar (default: ranisim.jar)
   --out DIR          Output directory for .deb (default: dist/)
-  --version VER      Package version (default: 2.7.1)
+  --version VER      Package version (default: 1.0.0)
   --release REL      Package release (default: 1)
   --arch ARCH        Debian arch or "auto" (default: auto)
   --stage-dir DIR    Explicit staging directory
@@ -109,11 +109,8 @@ mkdir -p \
     "$PKG_ROOT/usr/share/mime/packages" \
     "$PKG_ROOT/usr/share/doc/ranisim"
 
-sed "s|/usr/share/ranisim/ranisim-2.7.1.jar|/usr/share/ranisim/ranisim-${VERSION}.jar|g" \
-    "$ROOT_DIR/packaging/common/ranisim" > "$PKG_ROOT/usr/bin/ranisim"
-chmod 0755 "$PKG_ROOT/usr/bin/ranisim"
-
-install -m 0644 "$JAR_PATH" "$PKG_ROOT/usr/share/ranisim/ranisim-${VERSION}.jar"
+install -m 0755 "$ROOT_DIR/packaging/common/ranisim" "$PKG_ROOT/usr/bin/ranisim"
+install -m 0644 "$JAR_PATH" "$PKG_ROOT/usr/share/ranisim/ranisim.jar"
 install -m 0644 "$ROOT_DIR/packaging/common/ranisim.desktop" "$PKG_ROOT/usr/share/applications/ranisim.desktop"
 install -m 0644 "$ROOT_DIR/packaging/common/ranisim-mime.xml" "$PKG_ROOT/usr/share/mime/packages/ranisim.xml"
 
@@ -152,7 +149,7 @@ if ! command -v dpkg-deb >/dev/null 2>&1; then
 fi
 
 mkdir -p "$OUT_DIR"
-DEB_FILE="$OUT_DIR/ranisim_${VERSION}-${RELEASE}_${ARCH}.deb"
+DEB_FILE="$OUT_DIR/ranisim.deb"
 if dpkg-deb --help 2>&1 | grep -q -- '--root-owner-group'; then
     dpkg-deb --root-owner-group -Zxz --build "$PKG_ROOT" "$DEB_FILE"
 elif command -v fakeroot >/dev/null 2>&1; then

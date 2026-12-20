@@ -6,7 +6,7 @@ repo=${1:-"$root"}
 dest=$(cd -- "${2:-"$root"}" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-if grep -q "jar_filename = 'ranisim-" "$repo/scripts/create-jar.py"; then
+if grep -q "jar_filename = 'ranisim.jar'" "$repo/scripts/create-jar.py"; then
     # Keep building classic Logisim even while the Ranisim branch is active.
     classic=classic-2.7.1
     if ! git -C "$repo" rev-parse --verify --quiet "$classic^{commit}" >/dev/null; then

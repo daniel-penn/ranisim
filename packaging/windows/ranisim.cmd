@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set "APP_DIR=%~dp0"
-set "JAR_PATH=%APP_DIR%ranisim-2.7.1.jar"
+set "JAR_PATH=%APP_DIR%ranisim.jar"
 
 if not exist "%JAR_PATH%" (
     echo Ranisim archive not found at "%JAR_PATH%". >&2

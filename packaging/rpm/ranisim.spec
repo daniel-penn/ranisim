@@ -1,10 +1,11 @@
-%{!?ranisim_version: %global ranisim_version 2.7.1}
+%{!?ranisim_version: %global ranisim_version 1.0.0}
 %{!?ranisim_release: %global ranisim_release 1}
 %{!?ranisim_noarch: %global ranisim_noarch 1}
 %global debug_package %{nil}
 %global __jar_repack %{nil}
 
 Name:           ranisim
+Epoch:          1
 Version:        %{ranisim_version}
 Release:        %{ranisim_release}%{?dist}
 Summary:        Graphical tool for designing and simulating digital logic circuits
@@ -37,11 +38,11 @@ install -d %{buildroot}%{_datadir}/ranisim
 install -d %{buildroot}%{_datadir}/applications
 install -d %{buildroot}%{_datadir}/mime/packages
 
-sed "s|/usr/share/ranisim/ranisim-2.7.1.jar|%{_datadir}/ranisim/ranisim-%{version}.jar|g" \
+sed "s|/usr/share/ranisim/ranisim.jar|%{_datadir}/ranisim/ranisim.jar|g" \
     packaging/common/ranisim > %{buildroot}%{_bindir}/ranisim
 chmod 0755 %{buildroot}%{_bindir}/ranisim
 
-install -m 0644 ranisim-%{version}.jar %{buildroot}%{_datadir}/ranisim/ranisim-%{version}.jar
+install -m 0644 ranisim.jar %{buildroot}%{_datadir}/ranisim/ranisim.jar
 install -m 0644 packaging/common/ranisim.desktop %{buildroot}%{_datadir}/applications/ranisim.desktop
 install -m 0644 packaging/common/ranisim-mime.xml %{buildroot}%{_datadir}/mime/packages/ranisim.xml
 
@@ -78,11 +79,11 @@ fi
 %doc README.md CHANGELOG.md
 %{_bindir}/ranisim
 %dir %{_datadir}/ranisim
-%{_datadir}/ranisim/ranisim-%{version}.jar
+%{_datadir}/ranisim/ranisim.jar
 %{_datadir}/applications/ranisim.desktop
 %{_datadir}/mime/packages/ranisim.xml
 %{_datadir}/icons/hicolor/*/apps/ranisim.png
 
 %changelog
-* Thu Dec 17 2026 Ranisim Contributors <ranisim-maintainers@users.noreply.github.com> - 2.7.1-1
-- Initial Ranisim 2.7.1 RPM package with launcher, icons, and .circ MIME integration
+* Thu Dec 17 2026 Ranisim Contributors <ranisim-maintainers@users.noreply.github.com> - 1:1.0.0-1
+- Initial Ranisim RPM package with launcher, icons, and .circ MIME integration

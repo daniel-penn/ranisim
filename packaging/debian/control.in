@@ -1,5 +1,5 @@
 Package: ranisim
-Version: @VERSION@-@RELEASE@
+Version: 1:@VERSION@-@RELEASE@
 Section: electronics
 Priority: optional
 Architecture: @ARCH@

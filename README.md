@@ -51,29 +51,30 @@ You’ll need a **desktop Java runtime, version 8 or newer**. Check [GitHub Rele
 
 ### Windows
 
-Install through `Ranisim-Setup.exe`. Setup offers a desktop shortcut and an optional association for `.circ` files.
+Install through [Ranisim-Setup.exe](https://github.com/daniel-penn/ranisim/releases/latest/download/Ranisim-Setup.exe). Setup offers a desktop shortcut and an optional association for `.circ` files.
 
 ### Linux
 
-Open a terminal in the directory containing the downloaded package.
+Use these commands to install or update from the latest GitHub release.
 
 **Debian, Ubuntu and Linux Mint** (amd64)
 
 ```sh
-sudo apt install ./ranisim_2.7.1-1_amd64.deb
+curl -fL https://github.com/daniel-penn/ranisim/releases/latest/download/ranisim.deb -o ranisim.deb
+sudo apt install ./ranisim.deb
 ```
 
 **Fedora** (x86_64)
 
 ```sh
-sudo dnf install ./ranisim-2.7.1-1.fc45.x86_64.rpm
+sudo dnf install https://github.com/daniel-penn/ranisim/releases/latest/download/ranisim.rpm
 ```
 
 Both packages install the **Ranisim** app and icon.
 
 ### macOS and other platforms
 
-Run the standalone JAR from its download directory. This also works on Windows and Linux.
+Run the [standalone JAR](https://github.com/daniel-penn/ranisim/releases/latest/download/ranisim.jar) from its download directory. This also works on Windows and Linux.
 
 ```sh
 java -jar ranisim.jar
@@ -87,7 +88,7 @@ On Linux, install Git, Python 3 and a JDK that supports `javac --release 8`. The
 git clone https://github.com/daniel-penn/ranisim.git
 cd ranisim
 python3 -B scripts/create-jar.py
-java -jar ranisim-2.7.1.jar
+java -jar ranisim.jar
 ```
 
 ## Packaging

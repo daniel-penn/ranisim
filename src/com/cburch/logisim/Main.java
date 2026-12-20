@@ -24,7 +24,9 @@ package com.cburch.logisim;
 import com.cburch.logisim.gui.start.Startup;
 
 public class Main {
-	public static final LogisimVersion VERSION = LogisimVersion.get(2, 7, 1);
+	public static final LogisimVersion VERSION = LogisimVersion.get(1, 0, 0);
+	// Classic readers use this marker to choose component defaults and migrations.
+	public static final LogisimVersion CIRCUIT_FORMAT = LogisimVersion.get(2, 7, 1);
 	public static final String VERSION_NAME = VERSION.toString();
 	public static final int COPYRIGHT_YEAR = 2011;
 

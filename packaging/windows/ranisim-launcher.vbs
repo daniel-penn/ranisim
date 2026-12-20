@@ -5,7 +5,7 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
 
 appDir = fso.GetParentFolderName(WScript.ScriptFullName)
-jarPath = fso.BuildPath(appDir, "ranisim-2.7.1.jar")
+jarPath = fso.BuildPath(appDir, "ranisim.jar")
 
 If Not fso.FileExists(jarPath) Then
     MsgBox "Ranisim JAR was not found at:" & vbCrLf & jarPath, vbCritical, "Ranisim"

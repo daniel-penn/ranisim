@@ -73,7 +73,7 @@ class XmlReader {
 			// determine the version producing this file
 			String versionString = elt.getAttribute("source");
 			if (versionString.equals("")) {
-				sourceVersion = Main.VERSION;
+				sourceVersion = Main.CIRCUIT_FORMAT;
 			} else {
 				sourceVersion = LogisimVersion.parse(versionString);
 			}

@@ -2,6 +2,11 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-20 · Ranisim 1.0.0
+
+- About, the command line, the JAR manifest and installers identify Ranisim as 1.0.0. Circuit files still use the Logisim 2.7.1 source marker and defaults.
+- Downloads and launchers now use stable filenames. Debian and RPM packages use epoch 1 so upgrades from earlier builds work despite the lower version number.
+
 ## 2026-12-20 · Group toggles and large displays
 
 - Hold a switch for 350 ms and drag across matching rows. Release to turn the range on if any value is off or mixed, or turn it off if every value is on. This replaces copying the first switch. One undo restores the previous values.
@@ -33,7 +38,7 @@ This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN 
 - **Floating paste, rotation tracking, and Copy history (R068, R081)**: **Ctrl+V** now starts a grid-snapped floating paste preview centered at the pointer (or viewport center when off-canvas) that tracks pointer movement smoothly without half-grid jitter on slow drags until arrow keys detach it for fine positioning (**R**/**Shift+R** rotate both component placement previews and floating pastes without detaching pointer tracking). Click or **Enter** validates bounds and component collisions before committing in a single undo/redo step; **Escape** cancels cleanly without dirtying the project. **Copy** (`Ctrl+C` or context menu) writes to the clipboard directly without consuming an undo step or clearing the redo stack.
 - **Exact numeric keyboard entry (R005–R006)**: Numeric attribute entry on selected components and placement previews (e.g., gate inputs, **Alt+digits** bit width, splitter fan-out, hex constants) no longer races an 800 ms timer or silently replaces prior digits when a multi-digit number exceeds the maximum. Pending digits are shown in a badge beside the component/preview, **Backspace** edits, **Enter** confirms and commits in one undo step (rejecting out-of-range values without changing attributes), and **Escape** cancels. Customized shortcuts and simulated keyboard input stay unaffected, and placement tools clone configurators per tool instance.
 - **Save and export safety (R082–R088, R123–R124)**: Saves now write and flush/sync to a sibling temporary file and close cleanly before atomically replacing the target (with a safe backup-swap fallback and explicit recovery paths on failure). XML configuration/transformer errors now propagate as save failures rather than succeeding with partial output, preserving the original file and dirty flag and showing copyable error details. **Save As** recognizes `.circ` case-insensitively, treats closing/canceling the extension prompt as cancel, and shows the final filename and path in overwrite confirmation. Saving commits open canvas label edits while preserving the active tool, selection, and any uncommitted floating paste. **Quit** collects all dirty-project decisions and saves before closing any window so canceling on a later project closes nothing. Image export resolves target extensions before checking overwrites and preflights batch directory collisions with Replace All / Skip Existing / Cancel options.
-- **Packaging and tests**: Added reproducible build sources and scripts under `packaging/` for Debian (`.deb`), Fedora/RHEL/openSUSE (`.rpm`), and Windows NSIS (`.exe`) for Ranisim 2.7.1 with launcher scripts, icons, Java 8+ dependencies, `.circ` file associations, and clean uninstallers. Added `FocusAndCancelTest`, `PasteAndRepeatTest`, `NumericEntryTest`, and `SaveSafetyTest` to `tests/run.sh`. The `.circ` file format and simulator behavior remain compatible with Logisim 2.7.1.
+- **Packaging and tests**: Added reproducible build sources and scripts under `packaging/` for Debian (`.deb`), Fedora/RHEL/openSUSE (`.rpm`), and Windows NSIS (`.exe`) for Ranisim with launcher scripts, icons, Java 8+ dependencies, `.circ` file associations, and clean uninstallers. Added `FocusAndCancelTest`, `PasteAndRepeatTest`, `NumericEntryTest`, and `SaveSafetyTest` to `tests/run.sh`. The `.circ` file format and simulator behavior remain compatible with Logisim 2.7.1.
 
 ## 2026-12-17 · Customizable shortcuts and component placement
 
@@ -66,7 +71,7 @@ This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN 
 
 ## 2026-12-17 · Ranisim branding: header and icon
 
-- Replaced the splash screen and Help → About header graphic (`About.java`, `src/resources/logisim/img/ranisim-header.png`) and the About dialog title (`Ranisim 2.7.1`) with the custom Ranisim header.
+- Replaced the splash screen and Help → About header graphic (`About.java`, `src/resources/logisim/img/ranisim-header.png`) and the About dialog title (`Ranisim` and its version) with the custom Ranisim header.
 - Replaced all website header banners (`www/*/header.png`, `www/*/header.svg`) across all locales (`de`, `el`, `en`, `es`, `pt`, `root`, `ru`).
 - Replaced all application icon variants (`src/resources/logisim/img/logisim-icon-{16,20,24,48,64,128}.png`), the website favicon (`www/root/logisim.ico`), and the macOS app/document icons (`scripts/data/Logisim.app/Contents/Resources/LogisimApp.icns`, `LogisimDoc.icns`) with the new multi-input OR gate icon.
 

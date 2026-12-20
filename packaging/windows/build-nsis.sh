@@ -4,8 +4,8 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT_DIR=$(cd "$SCRIPT_DIR/../.." && pwd)
 
-VERSION="2.7.1"
-JAR_PATH="$ROOT_DIR/ranisim-$VERSION.jar"
+VERSION="1.0.0"
+JAR_PATH="$ROOT_DIR/ranisim.jar"
 OUT_DIR="$ROOT_DIR/dist"
 STAGE_DIR=""
 STAGE_ONLY=0
@@ -15,9 +15,9 @@ usage() {
 Usage: packaging/windows/build-nsis.sh [OPTIONS]
 
 Options:
-  --jar PATH         Path to ranisim-<version>.jar (default: ranisim-2.7.1.jar)
+  --jar PATH         Path to ranisim.jar (default: ranisim.jar)
   --out DIR          Output directory for Setup.exe (default: dist/)
-  --version VER      Installer version (default: 2.7.1)
+  --version VER      Installer version (default: 1.0.0)
   --stage-dir DIR    Explicit staging directory
   --stage-only       Stage NSIS inputs without invoking makensis
   -h, --help         Show this help
@@ -67,12 +67,9 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p "$STAGE_DIR"
-cp "$JAR_PATH" "$STAGE_DIR/ranisim-${VERSION}.jar"
+cp "$JAR_PATH" "$STAGE_DIR/ranisim.jar"
 cp "$ROOT_DIR/www/root/logisim.ico" "$STAGE_DIR/logisim.ico"
-sed "s|ranisim-2.7.1.jar|ranisim-${VERSION}.jar|g" \
-    "$SCRIPT_DIR/ranisim-launcher.vbs" > "$STAGE_DIR/ranisim-launcher.vbs"
-sed "s|ranisim-2.7.1.jar|ranisim-${VERSION}.jar|g" \
-    "$SCRIPT_DIR/ranisim.cmd" > "$STAGE_DIR/ranisim.cmd"
+cp "$SCRIPT_DIR/ranisim-launcher.vbs" "$SCRIPT_DIR/ranisim.cmd" "$STAGE_DIR/"
 cp "$ROOT_DIR/scripts/data/COPYING.TXT" "$STAGE_DIR/COPYING.TXT"
 cp "$ROOT_DIR/README.md" "$STAGE_DIR/README.md"
 cp "$ROOT_DIR/CHANGELOG.md" "$STAGE_DIR/CHANGELOG.md"
@@ -92,6 +89,6 @@ fi
 
 mkdir -p "$OUT_DIR"
 OUT_DIR=$(cd "$OUT_DIR" && pwd)
-OUT_EXE="$OUT_DIR/Ranisim-${VERSION}-Setup.exe"
+OUT_EXE="$OUT_DIR/Ranisim-Setup.exe"
 makensis -DPRODUCT_VERSION="$VERSION" -DOUT_FILE="$OUT_EXE" "$STAGE_DIR/ranisim.nsi"
 echo "Created Windows installer: $OUT_EXE"

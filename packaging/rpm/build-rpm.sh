@@ -4,10 +4,10 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT_DIR=$(cd "$SCRIPT_DIR/../.." && pwd)
 
-VERSION="2.7.1"
+VERSION="1.0.0"
 RELEASE="1"
 ARCH="auto"
-JAR_PATH="$ROOT_DIR/ranisim-$VERSION.jar"
+JAR_PATH="$ROOT_DIR/ranisim.jar"
 OUT_DIR="$ROOT_DIR/dist"
 STAGE_DIR=""
 STAGE_ONLY=0
@@ -17,9 +17,9 @@ usage() {
 Usage: packaging/rpm/build-rpm.sh [OPTIONS]
 
 Options:
-  --jar PATH         Path to ranisim-<version>.jar (default: ranisim-2.7.1.jar)
+  --jar PATH         Path to ranisim.jar (default: ranisim.jar)
   --out DIR          Output directory for .rpm (default: dist/)
-  --version VER      Package version (default: 2.7.1)
+  --version VER      Package version (default: 1.0.0)
   --release REL      Package release (default: 1)
   --arch ARCH        "auto", "noarch", or target arch (default: auto)
   --stage-dir DIR    Explicit RPM build/staging directory
@@ -102,7 +102,7 @@ mkdir -p "$RPMTOP"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
 
 SRC_STAGE="$STAGE_DIR/ranisim-$VERSION"
 mkdir -p "$SRC_STAGE/packaging/common" "$SRC_STAGE/src/resources/logisim/img"
-cp "$JAR_PATH" "$SRC_STAGE/ranisim-${VERSION}.jar"
+cp "$JAR_PATH" "$SRC_STAGE/ranisim.jar"
 cp "$ROOT_DIR/scripts/data/COPYING.TXT" "$SRC_STAGE/COPYING.TXT"
 cp "$ROOT_DIR/README.md" "$SRC_STAGE/README.md"
 cp "$ROOT_DIR/CHANGELOG.md" "$SRC_STAGE/CHANGELOG.md"
@@ -147,4 +147,4 @@ fi
 
 rpmbuild "${RPM_ARGS[@]}" "$RPMTOP/SPECS/ranisim.spec"
 mkdir -p "$OUT_DIR"
-find "$RPMTOP/RPMS" -name '*.rpm' -exec cp -v {} "$OUT_DIR/" \;
+cp -v "$RPMTOP"/RPMS/*/ranisim-*.rpm "$OUT_DIR/ranisim.rpm"

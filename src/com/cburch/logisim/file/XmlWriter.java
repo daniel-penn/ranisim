@@ -83,7 +83,7 @@ class XmlWriter {
 		ret.appendChild(doc.createTextNode("\nThis file is intended to be "
 				+ "loaded by Logisim (http://www.cburch.com/logisim/).\n"));
 		ret.setAttribute("version", "1.0");
-		ret.setAttribute("source", Main.VERSION_NAME);
+		ret.setAttribute("source", Main.CIRCUIT_FORMAT.toString());
 
 		for (Library lib : file.getLibraries()) {
 			Element elt = fromLibrary(lib);
@@ -258,7 +258,7 @@ class XmlWriter {
 	void addAttributeSetContent(Element elt, AttributeSet attrs,
 			AttributeDefaultProvider source) {
 		if (attrs == null) return;
-		LogisimVersion ver = Main.VERSION;
+		LogisimVersion ver = Main.CIRCUIT_FORMAT;
 		if (source != null && source.isAllDefaultValues(attrs, ver)) return;
 		for (Attribute<?> attrBase : attrs.getAttributes()) {
 			@SuppressWarnings("unchecked")

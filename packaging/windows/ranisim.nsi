@@ -1,6 +1,6 @@
 !define PRODUCT_NAME "Ranisim"
 !ifndef PRODUCT_VERSION
-  !define PRODUCT_VERSION "2.7.1"
+  !define PRODUCT_VERSION "1.0.0"
 !endif
 !define PRODUCT_PUBLISHER "Ranisim Contributors"
 !define PRODUCT_URL "http://www.cburch.com/logisim/"
@@ -17,7 +17,7 @@ ManifestDPIAware true
 
 Name "${PRODUCT_NAME} ${PRODUCT_VERSION}"
 !ifndef OUT_FILE
-  !define OUT_FILE "Ranisim-${PRODUCT_VERSION}-Setup.exe"
+  !define OUT_FILE "Ranisim-Setup.exe"
 !endif
 OutFile "${OUT_FILE}"
 InstallDir "$PROGRAMFILES\${PRODUCT_NAME}"
@@ -130,7 +130,7 @@ Section "${PRODUCT_NAME} ${PRODUCT_VERSION} (Required)" SecCore
   SectionIn RO
   SetOutPath "$INSTDIR"
 
-  File "ranisim-${PRODUCT_VERSION}.jar"
+  File "ranisim.jar"
   File "logisim.ico"
   File "ranisim-launcher.vbs"
   File "ranisim.cmd"
@@ -216,7 +216,7 @@ Section "Uninstall"
   DeleteRegKey HKCR "${PROGID}"
   System::Call 'shell32.dll::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
 
-  Delete "$INSTDIR\ranisim-${PRODUCT_VERSION}.jar"
+  Delete "$INSTDIR\ranisim.jar"
   Delete "$INSTDIR\logisim.ico"
   Delete "$INSTDIR\ranisim-launcher.vbs"
   Delete "$INSTDIR\ranisim.cmd"
