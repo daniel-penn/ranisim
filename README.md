@@ -10,13 +10,14 @@
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
 </p>
 
-Ranisim is a completely backwards-compatible, UI-focused fork of Carl Burch’s Logisim 2.7.1. Its main purpose is to add all the UI features you'd really just expect to be there. This branch keeps the original circuit format and simulator. See the [cumulative changelog](CHANGELOG.md) for all changes since classic Logisim. The JAR includes the source, help and [GPL license](scripts/data/COPYING.TXT).
+Ranisim is a backwards-compatible, UX-focused fork of Carl Burch’s Logisim 2.7.1. Its main purpose is to fix bugs and add UX features you'd expect in more modern software. See the [cumulative changelog](CHANGELOG.md) for all changes since classic Logisim.
 
 ## Core Features
 
 ### Editing and wiring
 
 - Hold <kbd>Shift</kbd> while dragging a wire to draw as many bends in one go. Trace back to retract it, even from the end of an existing wire.
+- Wire junction dots preview live while routing wires.
 - <kbd>Ctrl+V</kbd> starts a snapped floating paste preview under the pointer or viewport center.
 - Move selected parts with the arrow keys. Hold <kbd>Shift</kbd> to leave unselected wires behind.
 - Press <kbd>R</kbd> to turn a part clockwise or <kbd>Shift+R</kbd> to turn it counterclockwise.
@@ -37,6 +38,9 @@ Ranisim is a completely backwards-compatible, UI-focused fork of Carl Burch’s 
   <img src="docs/readme/gates.svg" width="880">
 </p>
 
+- Two-choice attributes in the inspector are now toggles instead of a dropdown, as are two-choice settings in **Preferences**, simulation options and the analyzer.
+- Drag-selecting multiple such toggles allows for bulk toggling.
+
 ### Navigation and shortcuts
 
 - Zoom in with <kbd>Ctrl+plus</kbd> and out with <kbd>Ctrl+minus</kbd>.
@@ -44,6 +48,7 @@ Ranisim is a completely backwards-compatible, UI-focused fork of Carl Burch’s 
 - Pan horizontally with <kbd>Shift</kbd>+mouse wheel, horizontal tilt wheel, or Left/Right arrow keys.
 - <kbd>Ctrl+0</kbd> now selects the 10th tool (instead of the 11th????).
 - Hovering over the canvas no longer steals focus from text fields or the inspector.
+- Editor controls, menus, sidebar text, icons and rows scale automatically on large displays (up to 2× at 4K) without changing circuit zoom.
 
 ## Installation
 
@@ -60,8 +65,8 @@ Use these commands to install or update from the latest GitHub release.
 **Debian, Ubuntu and Linux Mint** (amd64)
 
 ```sh
-curl -fL https://github.com/daniel-penn/ranisim/releases/latest/download/ranisim.deb -o ranisim.deb
-sudo apt install ./ranisim.deb
+curl -fL https://github.com/daniel-penn/ranisim/releases/latest/download/ranisim.deb -o /tmp/ranisim.deb
+sudo apt install /tmp/ranisim.deb
 ```
 
 **Fedora** (x86_64)
