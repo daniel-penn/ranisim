@@ -100,6 +100,10 @@ java -jar ranisim.jar
 
 See [packaging/README.md](packaging/README.md) for reproducible `.deb`, `.rpm`, and Windows NSIS installer build scripts and clean-uninstall instructions.
 
----
+## Downloads
 
-[UX backlog](docs/Ranisim-UX.md) · [Artwork catalog](docs/logisim-logos.html) · [Icon contact sheet](docs/logisim-logos.png)
+<p align="center">
+  <a href="https://github.com/daniel-penn/ranisim/tree/metrics">
+    <img src="https://raw.githubusercontent.com/daniel-penn/ranisim/metrics/downloads.svg" width="880" alt="Ranisim downloads over time">
+  </a>
+</p>

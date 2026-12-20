@@ -1,0 +1,60 @@
+name: Download Stats
+
+on:
+  schedule:
+    # Run daily at 00:17 UTC
+    - cron: "17 0 * * *"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-stats
+  cancel-in-progress: false
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v4
+
+      - name: Prepare metrics worktree
+        run: |
+          set +e
+          git ls-remote --exit-code --heads origin metrics >/dev/null 2>&1
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            git fetch origin metrics:metrics
+            git worktree add _metrics metrics
+          elif [ "$status" -eq 2 ]; then
+            git worktree add --detach _metrics
+            git -C _metrics checkout --orphan metrics
+            git -C _metrics rm -rf . >/dev/null 2>&1 || true
+          else
+            echo "Failed to check remote metrics branch (exit $status)" >&2
+            exit "$status"
+          fi
+
+      - name: Fetch release download counts and render chart
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -B scripts/update-download-stats.py \
+            --repo "${GITHUB_REPOSITORY}" \
+            --out _metrics
+
+      - name: Commit and push updated metrics
+        run: |
+          cd _metrics
+          git add downloads.csv downloads-by-asset.csv downloads.svg README.md
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update download stats ($(date -u +%Y-%m-%d))"
+            git push origin metrics
+          fi
