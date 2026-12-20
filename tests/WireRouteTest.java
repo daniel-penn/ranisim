@@ -193,10 +193,100 @@ public class WireRouteTest {
 			if (canvas.getCircuit().getWires().size() != 206) throw new AssertionError("Long route");
 			project.undoAction();
 			expect(a,b,c,d,e,branch);
+
+			testRightClickCancel(a, b, c, d, e, branch);
 		} finally {
 			canvas.closeCanvas();
 			project.getSimulator().shutDown();
 		}
+	}
+
+	private void testRightClickCancel(Wire a, Wire b, Wire c, Wire d, Wire e, Wire branch) {
+		int b1 = MouseEvent.BUTTON1_DOWN_MASK;
+		int b3 = MouseEvent.BUTTON3_DOWN_MASK;
+		int sh = MouseEvent.SHIFT_DOWN_MASK;
+		Action before = project.getLastAction();
+
+		// 1. EditTool + Shift multi-bend trail canceled by right-click while BUTTON1 is held.
+		useCanvasTool(edit);
+		dispatch(MouseEvent.MOUSE_PRESSED, 150, 80, b1 | sh, MouseEvent.BUTTON1);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 190, 80, b1 | sh, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 190, 120, b1 | sh, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_PRESSED, 190, 120, b1 | b3 | sh, MouseEvent.BUTTON3);
+		dispatch(MouseEvent.MOUSE_RELEASED, 190, 120, b1 | sh, MouseEvent.BUTTON3);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 220, 120, b1 | sh, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_RELEASED, 220, 120, sh, MouseEvent.BUTTON1);
+		expect(a,b,c,d,e,branch);
+		if (project.getLastAction() != before) throw new AssertionError("Canceled Edit Shift trail in history");
+		dispatch(MouseEvent.MOUSE_PRESSED, 70, 90, b1 | sh, MouseEvent.BUTTON1);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 70, 120, b1 | sh, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 100, 120, b1 | sh, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_RELEASED, 100, 120, sh, MouseEvent.BUTTON1);
+		expect(a,b,c,d,e,wire(70,50,70,120),wire(70,120,100,120));
+		project.undoAction();
+		expect(a,b,c,d,e,branch);
+
+		// 2. EditTool + ordinary wire drag canceled by right-click, releasing BUTTON1 before BUTTON3.
+		dispatch(MouseEvent.MOUSE_PRESSED, 150, 80, b1, MouseEvent.BUTTON1);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 190, 80, b1, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_PRESSED, 190, 80, b1 | b3, MouseEvent.BUTTON3);
+		dispatch(MouseEvent.MOUSE_RELEASED, 190, 80, b3, MouseEvent.BUTTON1);
+		dispatch(MouseEvent.MOUSE_RELEASED, 190, 80, 0, MouseEvent.BUTTON3);
+		expect(a,b,c,d,e,branch);
+		if (project.getLastAction() != before) throw new AssertionError("Canceled Edit drag in history");
+		dispatch(MouseEvent.MOUSE_PRESSED, 70, 90, b1, MouseEvent.BUTTON1);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 70, 130, b1, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_RELEASED, 70, 130, 0, MouseEvent.BUTTON1);
+		expect(a,b,c,d,e,wire(70,50,70,130));
+		project.undoAction();
+		expect(a,b,c,d,e,branch);
+
+		// 3. WiringTool + Shift wire trail canceled by right-click while BUTTON1 is held.
+		useCanvasTool(wiring);
+		dispatch(MouseEvent.MOUSE_PRESSED, 200, 40, b1 | sh, MouseEvent.BUTTON1);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 240, 40, b1 | sh, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 240, 80, b1 | sh, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_PRESSED, 240, 80, b1 | b3 | sh, MouseEvent.BUTTON3);
+		dispatch(MouseEvent.MOUSE_RELEASED, 240, 80, b1 | sh, MouseEvent.BUTTON3);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 260, 80, b1 | sh, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_RELEASED, 260, 80, sh, MouseEvent.BUTTON1);
+		expect(a,b,c,d,e,branch);
+		if (project.getLastAction() != before) throw new AssertionError("Canceled Wiring Shift trail in history");
+		dispatch(MouseEvent.MOUSE_PRESSED, 200, 100, b1, MouseEvent.BUTTON1);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 240, 100, b1, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_RELEASED, 240, 100, 0, MouseEvent.BUTTON1);
+		expect(a,b,c,d,e,branch,wire(200,100,240,100));
+		project.undoAction();
+		expect(a,b,c,d,e,branch);
+
+		// 4. WiringTool click-move-click trail canceled by right-click (default Button3 -> MenuTool).
+		dispatch(MouseEvent.MOUSE_PRESSED, 200, 40, b1, MouseEvent.BUTTON1);
+		dispatch(MouseEvent.MOUSE_RELEASED, 200, 40, 0, MouseEvent.BUTTON1);
+		dispatch(MouseEvent.MOUSE_MOVED, 260, 40, 0, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_PRESSED, 260, 40, b3, MouseEvent.BUTTON3);
+		dispatch(MouseEvent.MOUSE_RELEASED, 260, 40, 0, MouseEvent.BUTTON3);
+		expect(a,b,c,d,e,branch);
+		if (project.getLastAction() != before) throw new AssertionError("Canceled click-move-click trail in history");
+		dispatch(MouseEvent.MOUSE_PRESSED, 200, 100, b1, MouseEvent.BUTTON1);
+		dispatch(MouseEvent.MOUSE_DRAGGED, 240, 100, b1, MouseEvent.NOBUTTON);
+		dispatch(MouseEvent.MOUSE_RELEASED, 240, 100, 0, MouseEvent.BUTTON1);
+		expect(a,b,c,d,e,branch,wire(200,100,240,100));
+		project.undoAction();
+		expect(a,b,c,d,e,branch);
+	}
+
+	private void useCanvasTool(Tool next) {
+		if (tool != null) tool.deselect(canvas);
+		tool = next;
+		project.setTool(next);
+		next.select(canvas);
+	}
+
+	private void dispatch(int id, int px, int py, int modifiers, int button) {
+		x = px;
+		y = py;
+		canvas.dispatchEvent(new MouseEvent(canvas, id, System.currentTimeMillis(),
+				modifiers, px, py, 1, false, button));
 	}
 
 	private void expectDot(int x, int y, boolean expected) {

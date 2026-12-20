@@ -2,6 +2,10 @@
 
 This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN revision 246, Git commit `54d2de3`. Entries are newest first. The file format still identifies itself as Logisim 2.7.1.
 
+## 2026-12-20 · Cancel wire trails cleanly on right-click
+
+- Right-clicking while drawing an unplaced wire trail (in Edit or Wiring, including Shift routes and click-move-click trails) now cancels and clears it cleanly so starting another wire trail no longer restores the old one. The Logisim 2.7.1 circuit format and simulator are unchanged.
+
 ## 2026-12-20 · Ranisim 1.0.0
 
 - About, the command line, the JAR manifest and installers identify Ranisim as 1.0.0. Circuit files still use the Logisim 2.7.1 source marker and defaults.
@@ -19,12 +23,6 @@ This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN 
 - Two-choice fields in the inspector now show a switch and their current value. Click to flip, or press Space or Enter on a focused value. Hold for 350 ms and drag up or down to copy the starting value to matching editable rows. Release to apply the highlighted range in one undo step. Escape cancels the drag.
 - Two-choice selectors in Preferences, simulation options and the analyzer also switch with one click. Longer lists still open as dropdowns.
 - Increased both project and drawing undo limits from 64 to 1,000 actions. History stays in memory. These changes preserve the Logisim 2.7.1 circuit format and simulation rules.
-
-## 2026-12-20 · README and installation guide
-
-- Added a visual comparison of gate input entry, a shortcut reference and platform-specific installation instructions to the README. This documentation update leaves the editor, simulator and circuit format unchanged.
-- Restored the original README introduction, feature descriptions and packaging instructions while keeping the new layout and installation guide.
-- Updated the README with the shorter feature list and redrew the gate comparison using the editors’ grid, toolbar, gate shapes and port spacing. No changes to editing, simulation or circuit compatibility.
 
 ## 2026-12-18 · Installer builds and fresh checkouts
 
@@ -63,11 +61,6 @@ This is the cumulative record of changes from Carl Burch’s Logisim 2.7.1, SVN 
 - **Ctrl+scroll** zooms around the pointer in layout and appearance. Fractional scroll events retain subpixel offsets, and the painted grid stays aligned with snapping at intermediate zoom levels.
 - On Linux, an optional XInput2 bridge handles two-finger touchscreen pinch around the midpoint and touchpad pinch around the cursor. The build includes the native library and its source when supported. Other systems can use pinch when the driver supplies Ctrl+wheel events.
 - Added tests for keyboard movement, shortcuts, gesture recognition and anchored zoom. Existing circuit files and simulation behavior are unchanged.
-
-## 2026-12-17 · Project files and original artwork
-
-- The repository includes the UX backlog and numbered Logisim artwork catalog under `docs/`. Entries #130 and #131 show the original macOS app and document icons. Earlier numbers are unchanged.
-- The classic build script uses the local `classic-2.7.1` branch and the documentation uses relative paths so the checkout can move. Both JARs can be rebuilt from the repository. The circuit format is unchanged.
 
 ## 2026-12-17 · Ranisim branding: header and icon
 

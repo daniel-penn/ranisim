@@ -53,9 +53,11 @@ import com.cburch.logisim.proj.ProjectListener;
 import com.cburch.logisim.tools.AddTool;
 import com.cburch.logisim.tools.EditTool;
 import com.cburch.logisim.tools.Library;
+import com.cburch.logisim.tools.MenuTool;
 import com.cburch.logisim.tools.Tool;
 import com.cburch.logisim.tools.ToolShortcuts;
 import com.cburch.logisim.tools.ToolTipMaker;
+import com.cburch.logisim.tools.WiringTool;
 import com.cburch.logisim.util.GraphicsUtil;
 import com.cburch.logisim.util.LocaleListener;
 import com.cburch.logisim.util.LocaleManager;
@@ -149,12 +151,30 @@ public class Canvas extends JPanel
 			viewport.setErrorMessage(null, null);
 			proj.setStartupScreen(false);
 			Canvas.this.requestFocus();
+			if (e.getButton() == MouseEvent.BUTTON3
+					|| (drag_tool == null && getToolFor(e) instanceof MenuTool)) {
+				Tool active = drag_tool != null ? drag_tool : proj.getTool();
+				if (cancelWireTrail(active)) {
+					drag_tool = null;
+					completeAction();
+					return;
+				}
+			}
 			drag_tool = getToolFor(e);
 			if (drag_tool != null) {
 				drag_tool.mousePressed(Canvas.this, getGraphics(), e);
 			}
 			
 			completeAction();
+		}
+
+		private boolean cancelWireTrail(Tool tool) {
+			if (tool instanceof EditTool) {
+				return ((EditTool) tool).cancelWiringDrag(Canvas.this);
+			} else if (tool instanceof WiringTool) {
+				return ((WiringTool) tool).cancelWiring(Canvas.this);
+			}
+			return false;
 		}
 
 		public void mouseReleased(MouseEvent e) {

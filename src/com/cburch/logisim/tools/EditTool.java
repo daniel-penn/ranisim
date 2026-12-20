@@ -172,8 +172,29 @@ public class EditTool extends Tool {
 		canvas.getSelection().removeListener(listener);
 	}
 
+	public boolean cancelWiringDrag(Canvas canvas) {
+		if (current != wiring || !wiring.isWiring()) return false;
+		wiring.resetClick();
+		canceledDrag = true;
+		pressX = -1;
+		current = select;
+		if (canvas != null) {
+			canvas.getSelection().setSuppressHandles(null);
+			canvas.repaint();
+		}
+		cache.clear();
+		return true;
+	}
+
 	@Override
 	public void mousePressed(Canvas canvas, Graphics g, MouseEvent e) {
+		if (e.getButton() == MouseEvent.BUTTON3 && cancelWiringDrag(canvas)) {
+			return;
+		}
+		if (wiring.isWiring()) {
+			wiring.resetClick();
+			canvas.getSelection().setSuppressHandles(null);
+		}
 		canceledDrag = false;
 		boolean wire = !canvas.getSelection().isFloatingPlacement() && updateLocation(canvas, e);
 		Location oldWireLoc = wireLoc;

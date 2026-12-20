@@ -188,6 +188,9 @@ public class WiringTool extends Tool {
 			return;
 		}
 
+		if (e.getButton() == MouseEvent.BUTTON3 && cancelWiring(canvas)) {
+			return;
+		}
 		if (exists) {
 			mouseDragged(canvas, g, e);
 		} else {
@@ -269,6 +272,17 @@ public class WiringTool extends Tool {
 		direction = 0;
 	}
 
+	public boolean isWiring() {
+		return exists;
+	}
+
+	public boolean cancelWiring(Canvas canvas) {
+		if (!exists) return false;
+		resetClick();
+		if (canvas != null) canvas.repaint();
+		return true;
+	}
+
 	@Override
 	public void deselect(Canvas canvas) {
 		reset();
@@ -307,7 +321,7 @@ public class WiringTool extends Tool {
 
 	@Override
 	public void mouseReleased(Canvas canvas, Graphics g, MouseEvent e) {
-		if (!exists) return;
+		if (!exists || e.getButton() == MouseEvent.BUTTON3) return;
 		if (route != null) {
 			mouseDragged(canvas, g, e);
 			if (!hasDragged) return;
