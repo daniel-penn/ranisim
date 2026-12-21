@@ -2,18 +2,19 @@
 
 ![Ranisim download history](downloads.svg)
 
-- **Last updated:** 2026-12-20 (UTC)
-- **Total cumulative downloads:** 0
+- **Last updated:** 2026-12-21 (UTC)
+- **Total cumulative downloads:** 6
+- **Change since 2026-12-20:** +6
 
 ## Latest release assets
 
 | Release | Asset | Downloads |
 | --- | --- | ---: |
-| `v1.0.0` | `Ranisim-Setup.exe` | 0 |
-| `v1.0.0` | `SHA256SUMS` | 0 |
-| `v1.0.0` | `ranisim.deb` | 0 |
-| `v1.0.0` | `ranisim.jar` | 0 |
-| `v1.0.0` | `ranisim.rpm` | 0 |
+| `v1.0.0` | `Ranisim-Setup.exe` | 1 |
+| `v1.0.0` | `SHA256SUMS` | 1 |
+| `v1.0.0` | `ranisim.deb` | 1 |
+| `v1.0.0` | `ranisim.jar` | 1 |
+| `v1.0.0` | `ranisim.rpm` | 2 |
 
 ## Data
 
