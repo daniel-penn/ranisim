@@ -73,6 +73,13 @@ Ranisim is a backwards-compatible, UX-focused fork of Carl Burch’s Logisim 2.7
       <strong>Floating paste &amp; rotation</strong>
     </td>
   </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/readme/gallery-lil-dude.png" width="430" alt="A lil dude"><br>
+      <strong>A lil dude</strong><br>
+      <sub>Credit to Idit Meyerovitch</sub>
+    </td>
+  </tr>
 </table>
 
 ## Installation
