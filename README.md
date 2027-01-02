@@ -2,9 +2,9 @@
 
 ![Ranisim download history](downloads.svg)
 
-- **Last updated:** 2027-01-01 (UTC)
+- **Last updated:** 2027-01-02 (UTC)
 - **Total cumulative downloads:** 7
-- **Change since 2026-12-31:** +0
+- **Change since 2027-01-01:** +0
 
 ## Latest release assets
 
